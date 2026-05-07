@@ -1,0 +1,29 @@
+<div class="page">
+  <div class="wrapper">
+    <div class="brand">
+      <span>⚡</span>
+      <h1>VendeApp</h1>
+    </div>
+
+    <h2>¿A qué negocio deseas ingresar?</h2>
+    <p>Hola <strong>{{ auth.currentUser()?.nombre }}</strong>, selecciona el negocio.</p>
+
+    <div class="list">
+      <mat-card class="tenant-card" *ngFor="let t of tenants" (click)="select(t)"
+                [class.busy]="selectedId === t.id">
+        <span class="icon">{{ getIcon(t.tipoNegocio) }}</span>
+        <div class="info">
+          <div class="nombre">{{ t.nombre }}</div>
+          <div class="tipo">{{ t.tipoNegocio }}</div>
+          <div class="rol"><mat-icon>shield</mat-icon>{{ t.rol }}</div>
+        </div>
+        <mat-spinner *ngIf="selectedId === t.id" diameter="22"></mat-spinner>
+        <mat-icon *ngIf="selectedId !== t.id" class="arrow">chevron_right</mat-icon>
+      </mat-card>
+    </div>
+
+    <button mat-button class="logout" (click)="logout()">
+      <mat-icon>logout</mat-icon> Cerrar sesión
+    </button>
+  </div>
+</div>

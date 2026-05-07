@@ -1,0 +1,21 @@
+.page {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #1a237e, #1565c0); padding: 20px;
+}
+.wrapper { width: 100%; max-width: 480px; text-align: center; color: white; }
+.brand { margin-bottom: 28px; span { font-size: 40px; display: block; } h1 { font-size: 28px; font-weight: 700; margin: 4px 0 0; } }
+h2 { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+p { opacity: .8; margin: 0 0 24px; font-size: 14px; }
+.list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+.tenant-card {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 18px !important; border-radius: 12px !important;
+  cursor: pointer; text-align: left;
+  transition: transform .15s;
+  &:hover { transform: translateY(-2px); }
+  &.busy { opacity: .6; pointer-events: none; }
+  .icon { font-size: 30px; flex-shrink: 0; }
+  .info { flex: 1; .nombre { font-size: 15px; font-weight: 600; } .tipo { font-size: 12px; color: #666; } .rol { display: flex; align-items: center; gap: 3px; font-size: 12px; color: #1565c0; font-weight: 500; mat-icon { font-size: 14px; width: 14px; height: 14px; } } }
+  .arrow { color: #ccc; }
+}
+.logout { color: rgba(255,255,255,.7) !important; }

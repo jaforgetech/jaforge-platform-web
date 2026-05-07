@@ -1,0 +1,60 @@
+<div class="login-container">
+  <div class="login-wrapper">
+
+    <div class="brand">
+      <span class="brand-icon">⚡</span>
+      <h1>VendeApp</h1>
+      <p>Sistema de punto de venta</p>
+    </div>
+
+    <mat-card class="login-card">
+      <mat-card-header>
+        <mat-card-title>Iniciar sesión</mat-card-title>
+        <mat-card-subtitle>Ingresa con tu cuenta de administrador</mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content>
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Correo electrónico</mat-label>
+            <input matInput type="email" formControlName="email"
+                   placeholder="julio@negocio.gt" autocomplete="email">
+            <mat-icon matPrefix>email</mat-icon>
+            <mat-error>{{ emailError }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Contraseña</mat-label>
+            <input matInput [type]="hidePassword ? 'password' : 'text'"
+                   formControlName="password" autocomplete="current-password">
+            <mat-icon matPrefix>lock</mat-icon>
+            <button mat-icon-button matSuffix type="button"
+                    (click)="hidePassword = !hidePassword">
+              <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+            <mat-error>{{ passwordError }}</mat-error>
+          </mat-form-field>
+
+          <button mat-raised-button color="primary"
+                  type="submit"
+                  class="submit-btn"
+                  [disabled]="loading">
+            <mat-spinner diameter="22" *ngIf="loading"></mat-spinner>
+            <mat-icon *ngIf="!loading">login</mat-icon>
+            <span>{{ loading ? 'Verificando...' : 'Ingresar' }}</span>
+          </button>
+
+        </form>
+      </mat-card-content>
+
+      <mat-card-actions style="justify-content: center; display: flex;">
+        <a routerLink="/auth/login-cajero" class="cajero-link">
+          <mat-icon>badge</mat-icon>
+          ¿Eres cajero? Ingresar con PIN
+        </a>
+      </mat-card-actions>
+    </mat-card>
+
+  </div>
+</div>
