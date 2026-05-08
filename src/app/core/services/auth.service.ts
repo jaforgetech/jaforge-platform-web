@@ -24,6 +24,7 @@ export class AuthService {
     this.setSession(response);
     if (response.tenants.length === 1) {
       this.currentTenant.set(response.tenants[0]);
+      localStorage.setItem('vendeapp_tenant', JSON.stringify(response.tenants[0])); // ← NUEVO
       this.router.navigate(['/dashboard']);
     } else {
       this.router.navigate(['/auth/select-tenant']);
@@ -37,6 +38,7 @@ export class AuthService {
     );
     this.setSession(response);
     this.currentTenant.set(response.tenants[0]);
+    localStorage.setItem('vendeapp_tenant', JSON.stringify(response.tenants[0])); // ← NUEVO
     this.router.navigate(['/caja']);
     return response;
   }
@@ -48,11 +50,13 @@ export class AuthService {
     this.setSession(response);
     const tenant = response.tenants.find(t => t.id === tenantId) ?? null;
     this.currentTenant.set(tenant);
+    if (tenant) localStorage.setItem('vendeapp_tenant', JSON.stringify(tenant)); // ← NUEVO
     this.router.navigate(['/dashboard']);
   }
 
   logout(): void {
     localStorage.removeItem('vendeapp_session');
+    localStorage.removeItem('vendeapp_tenant'); // ← NUEVO
     this.currentUser.set(null);
     this.currentTenant.set(null);
     this.isAuthenticated.set(false);
@@ -81,7 +85,13 @@ export class AuthService {
         const session: LoginResponse = JSON.parse(saved);
         this.currentUser.set(session);
         this.isAuthenticated.set(true);
-        if (session.tenants?.length === 1) this.currentTenant.set(session.tenants[0]);
+        if (session.tenants?.length === 1) {
+          this.currentTenant.set(session.tenants[0]);
+        } else {
+          // ← NUEVO: restaurar tenant guardado
+          const savedTenant = localStorage.getItem('vendeapp_tenant');
+          if (savedTenant) this.currentTenant.set(JSON.parse(savedTenant));
+        }
       } catch { localStorage.removeItem('vendeapp_session'); }
     }
   }

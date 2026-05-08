@@ -1,0 +1,309 @@
+<div class="inv-layout">
+
+  <!-- HEADER -->
+  <div class="inv-header">
+    <div class="header-left">
+      <a routerLink="/dashboard" mat-icon-button>
+        <mat-icon>arrow_back</mat-icon>
+      </a>
+      <span class="header-title">
+        <mat-icon>inventory_2</mat-icon>
+        Inventario
+      </span>
+    </div>
+    <div class="header-actions">
+      <button mat-stroked-button type="button" class="btn-categorias"
+        (click)="abrirCategorias()">
+        <mat-icon>category</mat-icon> Categorías
+      </button>
+      <button mat-raised-button color="primary" type="button" (click)="abrirCrear()">
+        <mat-icon>add</mat-icon> Nuevo Item
+      </button>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-row">
+    <div class="kpi-card" (click)="filtroEstado = 'todos'; filtroCategoria = 'todas'">
+      <span class="kpi-num">{{ totalItems }}</span>
+      <span class="kpi-label">Total items</span>
+    </div>
+    <div class="kpi-card warn" (click)="filtroEstado = 'bajo'">
+      <span class="kpi-num">{{ totalBajoMinimo }}</span>
+      <span class="kpi-label">Bajo mínimo</span>
+    </div>
+    <div class="kpi-card danger" (click)="filtroEstado = 'agotado'">
+      <span class="kpi-num">{{ totalAgotados }}</span>
+      <span class="kpi-label">Agotados</span>
+    </div>
+  </div>
+
+  <!-- FILTROS -->
+  <div class="filtros">
+    <mat-form-field appearance="outline" class="search-field">
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput [(ngModel)]="busqueda" placeholder="Buscar producto..." />
+      <button mat-icon-button matSuffix type="button" *ngIf="busqueda" (click)="busqueda = ''">
+        <mat-icon>close</mat-icon>
+      </button>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="cat-filter">
+      <mat-label>Categoría</mat-label>
+      <mat-select [(ngModel)]="filtroCategoria">
+        <mat-option value="todas">Todas</mat-option>
+        <mat-option *ngFor="let c of categorias" [value]="c.nombre">{{ c.nombre }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <div class="filtro-btns">
+      <button type="button" class="filtro-btn" [class.active]="filtroEstado === 'todos'"
+        (click)="filtroEstado = 'todos'">Todos</button>
+      <button type="button" class="filtro-btn warn" [class.active]="filtroEstado === 'bajo'"
+        (click)="filtroEstado = 'bajo'">Bajo mínimo</button>
+      <button type="button" class="filtro-btn danger" [class.active]="filtroEstado === 'agotado'"
+        (click)="filtroEstado = 'agotado'">Agotados</button>
+      <button type="button" class="filtro-btn ok" [class.active]="filtroEstado === 'ok'"
+        (click)="filtroEstado = 'ok'">En orden</button>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-banner" *ngIf="error">
+    <mat-icon>error</mat-icon> {{ error }}
+    <button mat-icon-button type="button" (click)="error = ''"><mat-icon>close</mat-icon></button>
+  </div>
+
+  <!-- LOADING -->
+  <div class="center-state" *ngIf="loading">
+    <mat-spinner diameter="48"></mat-spinner>
+  </div>
+
+  <!-- TABLA -->
+  <div class="tabla-wrapper" *ngIf="!loading">
+    <div class="empty-state" *ngIf="itemsFiltrados.length === 0">
+      <mat-icon>inventory_2</mat-icon>
+      <p>Sin items en inventario</p>
+      <button mat-raised-button color="primary" type="button" (click)="abrirCrear()">
+        Agregar primer item
+      </button>
+    </div>
+
+    <table class="inv-table" *ngIf="itemsFiltrados.length > 0">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>Categoría</th>
+          <th>Stock</th>
+          <th>Mínimo</th>
+          <th>Unidad</th>
+          <th>Costo</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of itemsFiltrados" [class]="stockClass(item)">
+          <td class="td-nombre">{{ item.nombre }}</td>
+          <td>{{ item.categoria }}</td>
+          <td class="td-stock">
+            <span [class]="'stock-num ' + stockClass(item)">{{ item.stock }}</span>
+          </td>
+          <td>{{ item.stockMinimo }}</td>
+          <td>{{ item.unidad }}</td>
+          <td>Q {{ item.costoUnitario.toFixed(2) }}</td>
+          <td>
+            <span class="badge" [class]="stockClass(item)">
+              {{ item.agotado ? 'Agotado' : item.bajoMinimo ? 'Bajo mínimo' : 'En orden' }}
+            </span>
+          </td>
+          <td class="td-acciones">
+            <button mat-icon-button type="button" title="Ajustar stock" (click)="abrirAjuste(item)">
+              <mat-icon>tune</mat-icon>
+            </button>
+            <button mat-icon-button type="button" title="Editar" (click)="abrirEditar(item)">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button type="button" title="Eliminar" color="warn" (click)="eliminar(item)">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- MODAL FORM CREAR/EDITAR -->
+  <div class="modal-overlay" *ngIf="modal === 'form'" (click)="cerrarModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ editando ? 'Editar Item' : 'Nuevo Item' }}</h3>
+        <button mat-icon-button type="button" (click)="cerrarModal()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <div class="modal-body">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Nombre del producto</mat-label>
+          <input matInput [(ngModel)]="form.nombre" placeholder="Ej. Paracetamol 500mg" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Categoría</mat-label>
+          <mat-select [(ngModel)]="form.categoria">
+            <mat-option *ngFor="let c of categorias" [value]="c.nombre">
+              {{ c.nombre }}
+            </mat-option>
+          </mat-select>
+          <mat-hint *ngIf="categorias.length === 0">
+            No hay categorías — créalas primero
+          </mat-hint>
+        </mat-form-field>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Stock actual</mat-label>
+            <input matInput type="number" [(ngModel)]="form.stock" min="0" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Stock mínimo</mat-label>
+            <input matInput type="number" [(ngModel)]="form.stockMinimo" min="0" />
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Unidad</mat-label>
+            <mat-select [(ngModel)]="form.unidad">
+              <mat-option value="unidades">Unidades</mat-option>
+              <mat-option value="cajas">Cajas</mat-option>
+              <mat-option value="frascos">Frascos</mat-option>
+              <mat-option value="blister">Blister</mat-option>
+              <mat-option value="litros">Litros</mat-option>
+              <mat-option value="kg">Kilogramos</mat-option>
+              <mat-option value="gramos">Gramos</mat-option>
+              <mat-option value="resmas">Resmas</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Costo unitario (Q)</mat-label>
+            <input matInput type="number" [(ngModel)]="form.costoUnitario" min="0" />
+          </mat-form-field>
+        </div>
+
+        <div class="error-msg" *ngIf="error">{{ error }}</div>
+      </div>
+      <div class="modal-footer">
+        <button mat-stroked-button type="button" (click)="cerrarModal()">Cancelar</button>
+        <button mat-raised-button color="primary" type="button"
+          [disabled]="!form.nombre.trim() || !form.categoria"
+          (click)="guardar()">
+          <mat-icon>save</mat-icon>
+          {{ editando ? 'Guardar cambios' : 'Crear item' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL AJUSTE STOCK -->
+  <div class="modal-overlay" *ngIf="modal === 'ajuste'" (click)="cerrarModal()">
+    <div class="modal modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Ajustar Stock</h3>
+        <button mat-icon-button type="button" (click)="cerrarModal()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="ajuste-item-info">
+          <strong>{{ ajusteItem?.nombre }}</strong>
+          <span>Stock actual: <b>{{ ajusteItem?.stock }} {{ ajusteItem?.unidad }}</b></span>
+        </div>
+
+        <div class="ajuste-btns">
+          <button type="button" class="ajuste-tipo"
+            [class.active]="ajusteCantidad >= 0"
+            (click)="ajusteCantidad = Math.abs(ajusteCantidad)">
+            <mat-icon>add_circle</mat-icon> Entrada
+          </button>
+          <button type="button" class="ajuste-tipo salida"
+            [class.active]="ajusteCantidad < 0"
+            (click)="ajusteCantidad = -Math.abs(ajusteCantidad)">
+            <mat-icon>remove_circle</mat-icon> Salida
+          </button>
+        </div>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Cantidad</mat-label>
+          <input matInput type="number" [(ngModel)]="ajusteCantidad" min="0" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Motivo</mat-label>
+          <input matInput [(ngModel)]="ajusteMotivo" placeholder="Ej. Compra a proveedor" />
+        </mat-form-field>
+
+        <div class="stock-preview" *ngIf="ajusteCantidad !== 0 && ajusteItem">
+          Nuevo stock: <strong>{{ ajusteItem.stock + ajusteCantidad }} {{ ajusteItem.unidad }}</strong>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button mat-stroked-button type="button" (click)="cerrarModal()">Cancelar</button>
+        <button mat-raised-button color="primary" type="button"
+          [disabled]="ajusteCantidad === 0"
+          (click)="ajustarStock()">
+          <mat-icon>check</mat-icon> Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CATEGORÍAS -->
+  <div class="modal-overlay" *ngIf="modal === 'categorias'" (click)="cerrarModal()">
+    <div class="modal modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Categorías de Inventario</h3>
+        <button mat-icon-button type="button" (click)="cerrarModal()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <div class="modal-body">
+        <!-- Agregar nueva -->
+        <div class="nueva-cat-form">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Nueva categoría</mat-label>
+            <input matInput [(ngModel)]="nuevaCategoria"
+              placeholder="Ej. Equipos médicos"
+              (keyup.enter)="agregarCategoria()" />
+          </mat-form-field>
+          <button mat-raised-button color="primary" type="button"
+            [disabled]="!nuevaCategoria.trim()"
+            (click)="agregarCategoria()">
+            <mat-icon>add</mat-icon>
+          </button>
+        </div>
+
+        <!-- Lista de categorías -->
+        <div class="cats-lista">
+          <div class="cat-item" *ngFor="let c of categorias">
+            <mat-icon>label</mat-icon>
+            <span>{{ c.nombre }}</span>
+            <button mat-icon-button type="button" color="warn"
+              (click)="eliminarCategoria(c)">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+          <div class="sin-cats" *ngIf="categorias.length === 0">
+            <p>No hay categorías aún</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button mat-raised-button color="primary" type="button" (click)="cerrarModal()">
+          Listo
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

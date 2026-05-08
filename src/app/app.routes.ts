@@ -10,12 +10,19 @@ export const routes: Routes = [
   {
     path: 'dashboard',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent)
+    loadComponent: () => import('./features/dashboard/dashboard.component')
+      .then(m => m.DashboardComponent)
   },
   {
     path: 'caja',
     canActivate: [authGuard],
     loadComponent: () => import('./features/caja/caja.component').then(m => m.CajaComponent)
+  },
+  {
+    path: 'inventario',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/inventario/inventario.component')
+      .then(m => m.InventarioComponent)
   },
   { path: '**', redirectTo: '/auth/login' }
 ];

@@ -1,0 +1,381 @@
+.cajero-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: linear-gradient(135deg, #1a237e 0%, #1565c0 100%);
+  color: white;
+  padding: 24px 16px;
+}
+
+// ── HEADER ──
+.cajero-header {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    mat-icon { font-size: 28px; width: 28px; height: 28px; }
+  }
+
+  .negocio-badge {
+    background: rgba(255,255,255,0.15);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+}
+
+.center-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// ── PASO CÓDIGO ──
+.paso-codigo {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+
+  .paso-icon {
+    background: rgba(255,255,255,0.15);
+    border-radius: 50%;
+    width: 80px;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+
+    mat-icon { font-size: 40px; width: 40px; height: 40px; }
+  }
+
+  h2 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .subtitulo {
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 40px;
+    font-size: 0.95rem;
+  }
+}
+
+.codigo-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.codigo-input-wrapper {
+  width: 100%;
+}
+
+.codigo-input {
+  width: 100%;
+  padding: 16px 20px;
+  font-size: 1.8rem;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  background: rgba(255,255,255,0.15);
+  border: 2px solid rgba(255,255,255,0.3);
+  border-radius: 12px;
+  color: white;
+  outline: none;
+  box-sizing: border-box;
+  transition: all 0.2s;
+
+  &::placeholder {
+    color: rgba(255,255,255,0.4);
+    font-size: 1rem;
+    letter-spacing: 2px;
+    font-weight: 400;
+  }
+
+  &:focus {
+    border-color: rgba(255,255,255,0.7);
+    background: rgba(255,255,255,0.2);
+  }
+}
+
+.btn-continuar {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  background: white;
+  color: #1a237e;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s;
+
+  mat-icon { font-size: 20px; width: 20px; height: 20px; }
+
+  &:hover:not(:disabled) {
+    background: #e8eaf6;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+// ── PASO CAJERO ──
+.paso-cajero {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  position: relative;
+
+  .btn-volver {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    color: white;
+  }
+
+  h2 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .subtitulo {
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 32px;
+    font-size: 0.95rem;
+  }
+}
+
+.cajeros-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 16px;
+  width: 100%;
+  margin-bottom: 32px;
+}
+
+.cajero-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 12px;
+  border-radius: 16px;
+  border: 2px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.1);
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    background: rgba(255,255,255,0.2);
+    border-color: rgba(255,255,255,0.5);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  }
+
+  &:active { transform: scale(0.97); }
+
+  .cajero-nombre {
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+}
+
+.cajero-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+
+  &.grande {
+    width: 80px;
+    height: 80px;
+    font-size: 2rem;
+    margin-bottom: 8px;
+  }
+}
+
+.sin-cajeros {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255,255,255,0.6);
+  padding: 40px;
+
+  mat-icon { font-size: 48px; width: 48px; height: 48px; }
+}
+
+// ── PASO PIN ──
+.paso-pin {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+
+  .btn-volver {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    color: white;
+  }
+}
+
+.cajero-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 28px;
+
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .subtitulo {
+    color: rgba(255,255,255,0.7);
+    font-size: 0.9rem;
+  }
+}
+
+.pin-display {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+
+  .pin-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.5);
+    background: transparent;
+    transition: all 0.15s;
+
+    &.filled {
+      background: white;
+      border-color: white;
+      transform: scale(1.1);
+    }
+  }
+}
+
+.error-msg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(244,67,54,0.2);
+  border: 1px solid rgba(244,67,54,0.5);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  margin-bottom: 16px;
+
+  mat-icon { font-size: 18px; width: 18px; height: 18px; color: #ff5252; }
+}
+
+.loading-state,
+.loading-pin {
+  display: flex;
+  justify-content: center;
+  padding: 24px;
+}
+
+// ── TECLADO ──
+.teclado {
+  display: grid;
+  grid-template-columns: repeat(3, 80px);
+  gap: 12px;
+}
+
+.tecla {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.1);
+  color: white;
+  font-size: 1.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background: rgba(255,255,255,0.2);
+    border-color: rgba(255,255,255,0.4);
+  }
+
+  &:active {
+    transform: scale(0.92);
+    background: rgba(255,255,255,0.3);
+  }
+
+  mat-icon { font-size: 22px; width: 22px; height: 22px; }
+
+  &.tecla-limpiar {
+    background: transparent;
+    border-color: transparent;
+    color: rgba(255,255,255,0.5);
+    font-size: 0.75rem;
+    &:hover { color: white; }
+  }
+
+  &.tecla-borrar {
+    background: transparent;
+    border-color: transparent;
+    color: rgba(255,255,255,0.7);
+    &:hover { color: white; }
+  }
+}
+
+// ── UTILS ──
+.footer-link {
+  margin-top: auto;
+  padding-top: 24px;
+
+  button { color: rgba(255,255,255,0.6); &:hover { color: white; } }
+}

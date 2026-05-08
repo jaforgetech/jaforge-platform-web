@@ -1,0 +1,154 @@
+<div class="cajero-screen">
+
+  <!-- LOGO -->
+  <div class="cajero-header">
+    <div class="logo">
+      <mat-icon>point_of_sale</mat-icon>
+      <span>VendeApp</span>
+    </div>
+    <div class="negocio-badge" *ngIf="negocio">{{ negocio.nombre }}</div>
+  </div>
+
+  <!-- LOADING GLOBAL -->
+  <div class="center-state" *ngIf="loading && paso === 'codigo'">
+    <mat-spinner diameter="48" color="accent"></mat-spinner>
+  </div>
+
+  <!-- ══════════════════════════════
+       PASO 1: CÓDIGO DE NEGOCIO
+  ══════════════════════════════ -->
+  <div class="paso-codigo" *ngIf="paso === 'codigo' && !loading">
+    <div class="paso-icon">
+      <mat-icon>store</mat-icon>
+    </div>
+    <h2>Acceso a Caja</h2>
+    <p class="subtitulo">Ingresa el código de tu negocio</p>
+
+    <div class="codigo-form">
+      <div class="codigo-input-wrapper">
+        <input
+          class="codigo-input"
+          [(ngModel)]="codigoInput"
+          placeholder="Ej. FAR001"
+          maxlength="10"
+          (keyup.enter)="buscarNegocio()"
+          autocomplete="off"
+          spellcheck="false" />
+      </div>
+
+      <div class="error-msg" *ngIf="error">
+        <mat-icon>error_outline</mat-icon> {{ error }}
+      </div>
+
+      <button type="button" class="btn-continuar"
+        [disabled]="!codigoInput.trim()"
+        (click)="buscarNegocio()">
+        <mat-icon>arrow_forward</mat-icon>
+        Continuar
+      </button>
+    </div>
+
+    <div class="footer-link">
+      <a routerLink="/auth/login">
+        <button mat-button type="button">
+          <mat-icon>admin_panel_settings</mat-icon>
+          Acceso administrador
+        </button>
+      </a>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       PASO 2: SELECCIONAR CAJERO
+  ══════════════════════════════ -->
+  <div class="paso-cajero" *ngIf="paso === 'cajero'">
+    <button mat-icon-button type="button" class="btn-volver" (click)="volverACodigo()">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+
+    <h2>¿Quién atiende?</h2>
+    <p class="subtitulo">Selecciona tu nombre para continuar</p>
+
+    <div class="loading-state" *ngIf="loading">
+      <mat-spinner diameter="40" color="accent"></mat-spinner>
+    </div>
+
+    <div class="cajeros-grid" *ngIf="!loading">
+      <button type="button"
+        class="cajero-btn"
+        *ngFor="let c of cajeros"
+        (click)="seleccionarCajero(c)">
+        <div class="cajero-avatar">
+          {{ c.nombre.charAt(0).toUpperCase() }}
+        </div>
+        <div class="cajero-nombre">{{ c.nombre }}</div>
+      </button>
+
+      <div class="sin-cajeros" *ngIf="cajeros.length === 0">
+        <mat-icon>person_off</mat-icon>
+        <p>No hay cajeros configurados</p>
+      </div>
+    </div>
+
+    <div class="footer-link">
+      <a routerLink="/auth/login">
+        <button mat-button type="button">
+          <mat-icon>admin_panel_settings</mat-icon>
+          Acceso administrador
+        </button>
+      </a>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       PASO 3: PIN
+  ══════════════════════════════ -->
+  <div class="paso-pin" *ngIf="paso === 'pin'">
+    <button mat-icon-button type="button" class="btn-volver" (click)="volverACajeros()">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+
+    <div class="cajero-info">
+      <div class="cajero-avatar grande">
+        {{ cajeroSeleccionado?.nombre?.charAt(0)?.toUpperCase() }}
+      </div>
+      <h2>{{ cajeroSeleccionado?.nombre }}</h2>
+      <p class="subtitulo">Ingresa tu PIN</p>
+    </div>
+
+    <div class="pin-display">
+      <span class="pin-dot" [class.filled]="pin.length > 0"></span>
+      <span class="pin-dot" [class.filled]="pin.length > 1"></span>
+      <span class="pin-dot" [class.filled]="pin.length > 2"></span>
+      <span class="pin-dot" [class.filled]="pin.length > 3"></span>
+    </div>
+
+    <div class="error-msg" *ngIf="error">
+      <mat-icon>error_outline</mat-icon> {{ error }}
+    </div>
+
+    <div class="loading-pin" *ngIf="loading">
+      <mat-spinner diameter="36" color="accent"></mat-spinner>
+    </div>
+
+    <div class="teclado" *ngIf="!loading">
+      <button type="button" class="tecla" (click)="presionar('1')">1</button>
+      <button type="button" class="tecla" (click)="presionar('2')">2</button>
+      <button type="button" class="tecla" (click)="presionar('3')">3</button>
+      <button type="button" class="tecla" (click)="presionar('4')">4</button>
+      <button type="button" class="tecla" (click)="presionar('5')">5</button>
+      <button type="button" class="tecla" (click)="presionar('6')">6</button>
+      <button type="button" class="tecla" (click)="presionar('7')">7</button>
+      <button type="button" class="tecla" (click)="presionar('8')">8</button>
+      <button type="button" class="tecla" (click)="presionar('9')">9</button>
+      <button type="button" class="tecla tecla-limpiar" (click)="limpiar()">
+        <mat-icon>clear</mat-icon>
+      </button>
+      <button type="button" class="tecla" (click)="presionar('0')">0</button>
+      <button type="button" class="tecla tecla-borrar" (click)="borrar()">
+        <mat-icon>backspace</mat-icon>
+      </button>
+    </div>
+  </div>
+
+</div>

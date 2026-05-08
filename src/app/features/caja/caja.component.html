@@ -1,0 +1,304 @@
+<div class="caja-layout">
+
+  <!-- HEADER -->
+  <div class="caja-header">
+    <div class="header-left">
+      <a routerLink="/dashboard" mat-icon-button>
+        <mat-icon>arrow_back</mat-icon>
+      </a>
+      <span class="header-title">
+        <mat-icon>point_of_sale</mat-icon>
+        Caja
+      </span>
+      <span class="turno-badge" *ngIf="turno">
+        {{ turno.nombreCaja }} · {{ turno.cajero }}
+      </span>
+    </div>
+    <div class="header-right">
+      <button mat-stroked-button color="warn" type="button"
+        *ngIf="turno && !mostrandoCierre"
+        (click)="mostrandoCierre = true">
+        <mat-icon>lock</mat-icon> Cerrar Turno
+      </button>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="center-state" *ngIf="loading">
+    <mat-spinner diameter="48"></mat-spinner>
+    <p>Cargando caja...</p>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-banner" *ngIf="error">
+    <mat-icon>error</mat-icon> {{ error }}
+    <button mat-icon-button type="button" (click)="error = ''">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- PANTALLA: ABRIR TURNO -->
+  <div class="abrir-turno-screen" *ngIf="!loading && !turno && !mostrandoCierre">
+    <mat-card class="abrir-card">
+      <mat-card-header>
+        <mat-card-title>
+          <mat-icon>lock_open</mat-icon> Abrir Turno
+        </mat-card-title>
+        <mat-card-subtitle>Ingresa el efectivo inicial para comenzar</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Nombre del cajero</mat-label>
+          <mat-icon matPrefix>person</mat-icon>
+          <input matInput [(ngModel)]="cajeroNombre" placeholder="Ej. María García" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Nombre de caja</mat-label>
+          <mat-icon matPrefix>point_of_sale</mat-icon>
+          <input matInput [(ngModel)]="nombreCaja" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Efectivo inicial</mat-label>
+          <mat-icon matPrefix>payments</mat-icon>
+          <input matInput type="number" [(ngModel)]="efectivoInicial" min="0" />
+          <span matSuffix>Q</span>
+        </mat-form-field>
+      </mat-card-content>
+      <mat-card-actions>
+        <button mat-raised-button color="primary" type="button"
+          class="full-width btn-lg"
+          [disabled]="!cajeroNombre.trim()"
+          (click)="abrirTurno()">
+          <mat-icon>play_arrow</mat-icon> Abrir Turno
+        </button>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+
+  <!-- PANTALLA: CERRAR TURNO -->
+  <div class="cerrar-turno-screen" *ngIf="!loading && mostrandoCierre && turno">
+    <mat-card class="cerrar-card">
+      <mat-card-header>
+        <mat-card-title>
+          <mat-icon>lock</mat-icon> Cierre de Turno
+        </mat-card-title>
+        <mat-card-subtitle>{{ turno.nombreCaja }} · {{ turno.cajero }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="resumen-turno">
+          <div class="resumen-row">
+            <span>Ventas efectivo</span>
+            <strong>{{ fmt(turno.ventasEfectivo) }}</strong>
+          </div>
+          <div class="resumen-row">
+            <span>Ventas tarjeta</span>
+            <strong>{{ fmt(turno.ventasTarjeta) }}</strong>
+          </div>
+          <div class="resumen-row">
+            <span>Efectivo inicial</span>
+            <strong>{{ fmt(turno.efectivoInicial) }}</strong>
+          </div>
+          <mat-divider></mat-divider>
+          <div class="resumen-row total">
+            <span>Efectivo esperado</span>
+            <strong>{{ fmt(turno.efectivoInicial + turno.ventasEfectivo) }}</strong>
+          </div>
+        </div>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Efectivo contado en caja</mat-label>
+          <mat-icon matPrefix>payments</mat-icon>
+          <input matInput type="number" [(ngModel)]="efectivoContado" min="0" />
+          <span matSuffix>Q</span>
+        </mat-form-field>
+        <div class="diferencia"
+          [class.positivo]="efectivoContado >= turno.efectivoInicial + turno.ventasEfectivo"
+          [class.negativo]="efectivoContado < turno.efectivoInicial + turno.ventasEfectivo">
+          Diferencia: {{ fmt(efectivoContado - turno.efectivoInicial - turno.ventasEfectivo) }}
+        </div>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Observaciones (opcional)</mat-label>
+          <textarea matInput [(ngModel)]="observaciones" rows="2"></textarea>
+        </mat-form-field>
+      </mat-card-content>
+      <mat-card-actions class="actions-row">
+        <button mat-stroked-button type="button" (click)="mostrandoCierre = false">
+          Cancelar
+        </button>
+        <button mat-raised-button color="warn" type="button" (click)="cerrarTurno()">
+          <mat-icon>lock</mat-icon> Confirmar Cierre
+        </button>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+
+  <!-- PANTALLA PRINCIPAL: POS -->
+  <div class="pos-screen" *ngIf="!loading && turno && !mostrandoCierre">
+
+    <!-- Panel izquierdo: productos -->
+    <div class="productos-panel">
+      <div class="buscador">
+        <mat-form-field appearance="outline" class="search-field">
+          <mat-icon matPrefix>search</mat-icon>
+          <input matInput [(ngModel)]="busqueda" placeholder="Buscar producto..." />
+          <button mat-icon-button matSuffix type="button" *ngIf="busqueda" (click)="busqueda = ''">
+            <mat-icon>close</mat-icon>
+          </button>
+        </mat-form-field>
+      </div>
+
+      <div class="categorias-scroll">
+        <button type="button"
+          *ngFor="let cat of categorias"
+          class="cat-btn"
+          [class.active]="categoriaActiva === cat"
+          (click)="categoriaActiva = cat">
+          {{ cat }}
+        </button>
+      </div>
+
+      <div class="productos-grid">
+        <button type="button"
+          class="producto-btn"
+          *ngFor="let p of productosFiltrados"
+          (click)="agregarProducto(p)">
+          <div class="prod-nombre">{{ p.nombre }}</div>
+          <div class="prod-categoria">{{ p.categoria }}</div>
+          <div class="prod-precio">{{ fmt(p.precio) }}</div>
+        </button>
+        <div class="empty-productos" *ngIf="productosFiltrados.length === 0">
+          <mat-icon>inventory_2</mat-icon>
+          <p>Sin productos</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel derecho: orden actual -->
+    <div class="orden-panel">
+      <div class="orden-header">
+        <span class="orden-titulo">
+          <mat-icon>receipt_long</mat-icon>
+          <span *ngIf="ordenActual">Orden #{{ ordenActual.numeroOrden }}</span>
+          <span *ngIf="!ordenActual">Nueva Orden</span>
+        </span>
+        <button mat-icon-button color="warn" type="button"
+          *ngIf="ordenActual && ordenActual.detalles.length > 0"
+          title="Cancelar orden"
+          (click)="cancelarOrden()">
+          <mat-icon>delete_outline</mat-icon>
+        </button>
+      </div>
+
+      <div class="orden-items">
+        <div class="empty-orden" *ngIf="!ordenActual || ordenActual.detalles.length === 0">
+          <mat-icon>add_shopping_cart</mat-icon>
+          <p>Selecciona productos</p>
+        </div>
+        <div class="orden-item" *ngFor="let d of ordenActual?.detalles">
+          <div class="item-info">
+            <div class="item-nombre">{{ d.nombre }}</div>
+            <div class="item-precio">{{ fmt(d.precio) }} c/u</div>
+          </div>
+          <div class="item-controles">
+            <button mat-icon-button type="button" (click)="quitarItem(d.id)">
+              <mat-icon>remove_circle_outline</mat-icon>
+            </button>
+            <span class="item-cantidad">{{ d.cantidad }}</span>
+            <button mat-icon-button type="button"
+              (click)="agregarProducto({id: d.productoId, nombre: d.nombre, categoria: '', precio: d.precio, costo: d.costo, margenPorcentual: 0, disponible: true})">
+              <mat-icon>add_circle_outline</mat-icon>
+            </button>
+          </div>
+          <div class="item-subtotal">{{ fmt(d.subtotal) }}</div>
+        </div>
+      </div>
+
+      <div class="orden-footer">
+        <div class="total-row">
+          <span>TOTAL</span>
+          <span class="total-amount">{{ fmt(totalOrden) }}</span>
+        </div>
+
+        <div class="cobro-panel" *ngIf="mostrandoCobro">
+          <div class="metodos-pago">
+            <button type="button" class="metodo-btn"
+              [class.active]="metodoPago === 'efectivo'"
+              (click)="metodoPago = 'efectivo'">
+              <mat-icon>payments</mat-icon> Efectivo
+            </button>
+            <button type="button" class="metodo-btn"
+              [class.active]="metodoPago === 'tarjeta'"
+              (click)="metodoPago = 'tarjeta'">
+              <mat-icon>credit_card</mat-icon> Tarjeta
+            </button>
+            <button type="button" class="metodo-btn"
+              [class.active]="metodoPago === 'otro'"
+              (click)="metodoPago = 'otro'">
+              <mat-icon>account_balance_wallet</mat-icon> Otro
+            </button>
+          </div>
+
+          <div class="efectivo-input" *ngIf="metodoPago === 'efectivo'">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Efectivo recibido</mat-label>
+              <input matInput type="number" [(ngModel)]="efectivoRecibido" min="0" />
+              <span matSuffix>Q</span>
+            </mat-form-field>
+            <div class="cambio-row" *ngIf="efectivoRecibido > 0">
+              <span>Cambio:</span>
+              <strong>{{ fmt(cambio) }}</strong>
+            </div>
+          </div>
+
+          <div class="cobro-actions">
+            <button mat-stroked-button type="button" (click)="mostrandoCobro = false">
+              Cancelar
+            </button>
+            <button mat-raised-button type="button" color="primary"
+              [disabled]="metodoPago === 'efectivo' && efectivoRecibido < totalOrden"
+              (click)="cobrar()">
+              <mat-icon>check_circle</mat-icon> Confirmar Cobro
+            </button>
+          </div>
+        </div>
+
+        <button mat-raised-button color="primary" type="button" class="btn-cobrar"
+          *ngIf="!mostrandoCobro"
+          [disabled]="!ordenActual || ordenActual.detalles.length === 0"
+          (click)="abrirCobro()">
+          <mat-icon>point_of_sale</mat-icon> Cobrar {{ fmt(totalOrden) }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ÉXITO -->
+  <div class="exito-overlay" *ngIf="mostrandoExito" (click)="mostrandoExito = false">
+    <div class="exito-modal" (click)="$event.stopPropagation()">
+      <div class="exito-icon">
+  <mat-icon>check_circle</mat-icon>
+</div>
+      <h2>¡Venta Registrada!</h2>
+      <div class="exito-detalle">
+        <div class="exito-row">
+          <span>Total cobrado</span>
+          <strong>{{ fmt(ventaExitosa.total) }}</strong>
+        </div>
+        <div class="exito-row">
+          <span>Método de pago</span>
+          <strong>{{ ventaExitosa.metodoPago | titlecase }}</strong>
+        </div>
+        <div class="exito-row cambio"
+          *ngIf="ventaExitosa.metodoPago === 'efectivo' && ventaExitosa.cambio > 0">
+          <span>Cambio a devolver</span>
+          <strong class="cambio-amount">{{ fmt(ventaExitosa.cambio) }}</strong>
+        </div>
+      </div>
+      <button mat-raised-button color="primary" type="button"
+        class="full-width btn-lg"
+        (click)="mostrandoExito = false">
+        <mat-icon>add_shopping_cart</mat-icon> Nueva Venta
+      </button>
+    </div>
+  </div>
+
+</div>
