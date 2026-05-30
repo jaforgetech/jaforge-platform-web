@@ -1,0 +1,303 @@
+<div class="rep-layout">
+
+  <div class="rep-header">
+    <div class="header-left">
+      <a routerLink="/dashboard" mat-icon-button><mat-icon>arrow_back</mat-icon></a>
+      <span class="header-title"><mat-icon>bar_chart</mat-icon> Reportes</span>
+    </div>
+    <div class="header-actions">
+      <button mat-raised-button color="primary" type="button" [disabled]="!excelDisponible" (click)="exportarExcel()">
+        <mat-icon>table_chart</mat-icon> Excel
+      </button>
+      <button mat-icon-button type="button" title="Actualizar" (click)="generar()">
+        <mat-icon>refresh</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="filtros-panel">
+    <div class="periodos">
+      <button type="button" class="periodo-btn" *ngFor="let p of periodos"
+        (click)="setPeriodo(p)">{{ p.label }}</button>
+    </div>
+    <div class="fechas-custom">
+      <input type="date" class="date-input" [(ngModel)]="desde" />
+      <span class="date-sep">—</span>
+      <input type="date" class="date-input" [(ngModel)]="hasta" />
+      <button mat-raised-button color="primary" type="button" (click)="generar()">
+        Generar
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="center-state" *ngIf="loading"><mat-spinner diameter="40"></mat-spinner></div>
+
+  <!-- Error -->
+  <div class="error-banner" *ngIf="error && !loading">
+    <mat-icon>error</mat-icon> {{ error }}
+  </div>
+
+  <div class="rep-content" *ngIf="reporte && !loading">
+
+    <!-- KPIs principales -->
+    <div class="kpis-grid">
+      <div class="kpi">
+        <div class="kpi-label">Ventas totales</div>
+        <div class="kpi-value primary">{{ fmt(reporte.totalVentas) }}</div>
+        <div class="kpi-sub">{{ reporte.numVentas }} transacciones</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Utilidad bruta</div>
+        <div class="kpi-value" [class.positive]="reporte.utilidadBruta > 0"
+          [class.negative]="reporte.utilidadBruta < 0">
+          {{ fmt(reporte.utilidadBruta) }}
+        </div>
+        <div class="kpi-sub">Margen {{ margenTotal.toFixed(1) }}%</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Gastos operativos</div>
+        <div class="kpi-value negative">{{ fmt(reporte.totalGastos + reporte.costoFijo) }}</div>
+        <div class="kpi-sub">Gastos + costo fijo</div>
+      </div>
+      <div class="kpi destacado">
+        <div class="kpi-label">Utilidad neta</div>
+        <div class="kpi-value" [class.positive]="reporte.utilidadNeta > 0"
+          [class.negative]="reporte.utilidadNeta < 0">
+          {{ fmt(reporte.utilidadNeta) }}
+        </div>
+        <div class="kpi-sub">Resultado del período</div>
+      </div>
+    </div>
+
+    <!-- Tabs de vista -->
+    <div class="tabs">
+      <button type="button" class="tab-btn" [class.active]="vista === 'resumen'" (click)="setVista('resumen')">Resumen</button>
+      <button type="button" class="tab-btn" [class.active]="vista === 'categorias'" (click)="vista = 'categorias'">Categorías</button>
+      <button type="button" class="tab-btn" [class.active]="vista === 'productos'" (click)="setVista('productos')">Top Productos</button>
+      <button type="button" class="tab-btn" [class.active]="vista === 'metodos'" (click)="vista = 'metodos'">Métodos de pago</button>
+      <button type="button" class="tab-btn" [class.active]="vista === 'turnos'" (click)="setVista('turnos')">Turnos</button>
+    </div>
+
+    <div class="column-panel" *ngIf="vista !== 'resumen'">
+      <span>Columnas</span>
+      <label *ngFor="let col of columnasVista()">
+        <input type="checkbox" [checked]="visible(col.key)" (change)="toggleColumna(col.key)" />
+        {{ col.label }}
+      </label>
+      <span>Ordenar por</span>
+      <select class="sort-select" [ngModel]="sortKey" (ngModelChange)="ordenar($event)">
+        <option value="">Sin orden</option>
+        <option *ngFor="let col of columnasVista()" [value]="col.key">{{ col.label }}</option>
+      </select>
+      <button type="button" class="sort-dir-btn" (click)="sortDir = sortDir === 'asc' ? 'desc' : 'asc'">
+        <mat-icon>{{ sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+      </button>
+    </div>
+
+    <div class="excel-lock" *ngIf="!excelDisponible">
+      <mat-icon>lock</mat-icon> Exportar Excel esta disponible desde el plan Estandar.
+    </div>
+
+    <!-- Vista: Resumen -->
+    <div class="vista-content" *ngIf="vista === 'resumen'">
+      <div class="dos-col">
+
+        <!-- Desglose financiero -->
+        <div class="card">
+          <div class="card-title">Desglose financiero</div>
+          <div class="fin-row">
+            <span>Ventas brutas</span>
+            <strong>{{ fmt(reporte.totalVentas) }}</strong>
+          </div>
+          <div class="fin-row neg">
+            <span>— Costo de ventas</span>
+            <strong>{{ fmt(reporte.totalCosto) }}</strong>
+          </div>
+          <div class="fin-row result">
+            <span>Utilidad bruta</span>
+            <strong>{{ fmt(reporte.utilidadBruta) }}</strong>
+          </div>
+          <div class="fin-row neg">
+            <span>— Gastos operativos</span>
+            <strong>{{ fmt(reporte.totalGastos) }}</strong>
+          </div>
+          <div class="fin-row neg">
+            <span>— Costo fijo</span>
+            <strong>{{ fmt(reporte.costoFijo) }}</strong>
+          </div>
+          <div class="fin-row result final">
+            <span>Utilidad neta</span>
+            <strong [class.positive]="reporte.utilidadNeta > 0"
+              [class.negative]="reporte.utilidadNeta < 0">
+              {{ fmt(reporte.utilidadNeta) }}
+            </strong>
+          </div>
+        </div>
+
+        <!-- Top categorías mini -->
+        <div class="card">
+          <div class="card-title">Por categoría</div>
+          <div class="cat-bar-item" *ngFor="let c of reporte.porCategoria.slice(0,6)">
+            <div class="cat-bar-header">
+              <span class="cat-nombre">{{ c.categoria }}</span>
+              <span class="cat-total">{{ fmt(c.total) }}</span>
+            </div>
+            <div class="cat-bar-track">
+              <div class="cat-bar-fill"
+                [style.width.%]="barWidth(c.total, reporte.porCategoria[0]?.total ?? 1)">
+              </div>
+            </div>
+            <div class="cat-pct">{{ c.porcentaje.toFixed(1) }}% · {{ c.cantidad }} uds</div>
+          </div>
+          <div class="empty-mini" *ngIf="reporte.porCategoria.length === 0">Sin datos</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Vista: Categorías -->
+    <div class="vista-content" *ngIf="vista === 'categorias'">
+      <div class="card full">
+        <table class="rep-table">
+          <thead>
+            <tr><th>Categoría</th><th>Ventas</th><th>Unidades</th><th>% del total</th><th>Participación</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let c of categoriasOrdenadas">
+              <td class="td-bold" *ngIf="visible('categoria')">{{ c.categoria }}</td>
+              <td *ngIf="visible('total')">{{ fmt(c.total) }}</td>
+              <td *ngIf="visible('cantidad')">{{ c.cantidad }}</td>
+              <td *ngIf="visible('porcentaje')">{{ c.porcentaje.toFixed(1) }}%</td>
+              <td *ngIf="visible('participacion')">
+                <div class="mini-bar">
+                  <div class="mini-fill" [style.width.%]="c.porcentaje"></div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="empty-mini" *ngIf="reporte.porCategoria.length === 0">Sin datos en este período</div>
+      </div>
+    </div>
+
+    <!-- Vista: Top Productos -->
+    <div class="vista-content" *ngIf="vista === 'productos'">
+      <div class="card full">
+        <table class="rep-table">
+          <thead>
+            <tr><th>#</th><th>Producto</th><th>Unidades</th><th>Ventas</th><th>Margen</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of productosOrdenados">
+              <td class="td-rank" *ngIf="visible('rank')">{{ p.rank }}</td>
+              <td class="td-bold" *ngIf="visible('nombre')">{{ p.nombre }}</td>
+              <td *ngIf="visible('cantidad')">{{ p.cantidad }}</td>
+              <td *ngIf="visible('total')">{{ fmt(p.total) }}</td>
+              <td *ngIf="visible('margen')">
+                <span class="badge-pct" [class.ok]="p.margen >= 40" [class.medio]="p.margen >= 20 && p.margen < 40" [class.bajo]="p.margen < 20">
+                  {{ p.margen.toFixed(1) }}%
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="empty-mini" *ngIf="reporte.topProductos.length === 0">Sin datos en este período</div>
+      </div>
+    </div>
+
+    <!-- Vista: Métodos de pago -->
+    <div class="vista-content" *ngIf="vista === 'metodos'">
+      <div class="card">
+        <div class="card-title">Ventas por método de pago</div>
+        <div class="metodo-sort-head">
+          <button type="button" class="sort-btn" *ngIf="visible('metodo')" (click)="ordenar('metodo')">Metodo <mat-icon>{{ sortIcon('metodo') }}</mat-icon></button>
+          <button type="button" class="sort-btn" *ngIf="visible('total')" (click)="ordenar('total')">Total <mat-icon>{{ sortIcon('total') }}</mat-icon></button>
+          <button type="button" class="sort-btn" *ngIf="visible('pct')" (click)="ordenar('pct')">% <mat-icon>{{ sortIcon('pct') }}</mat-icon></button>
+        </div>
+        <div class="metodo-item" *ngFor="let m of metodosOrdenados">
+          <div class="metodo-header">
+            <div class="metodo-info">
+              <mat-icon>{{ m.metodo === 'efectivo' ? 'payments' : m.metodo === 'tarjeta' ? 'credit_card' : 'account_balance_wallet' }}</mat-icon>
+              <span class="metodo-nombre" *ngIf="visible('metodo')">{{ m.metodo | titlecase }}</span>
+            </div>
+            <div class="metodo-valores">
+              <span class="metodo-total" *ngIf="visible('total')">{{ fmt(m.total) }}</span>
+              <span class="metodo-pct" *ngIf="visible('pct')">{{ m.pct }}%</span>
+            </div>
+          </div>
+          <div class="metodo-bar">
+            <div class="metodo-fill" [style.width.%]="m.pct"></div>
+          </div>
+        </div>
+        <div class="empty-mini" *ngIf="metodosList.length === 0">Sin datos en este período</div>
+      </div>
+    </div>
+
+    <div class="vista-content" *ngIf="vista === 'turnos'">
+      <div class="turnos-kpis">
+        <div class="kpi compact">
+          <div class="kpi-label">Turnos</div>
+          <div class="kpi-value primary">{{ turnos.length }}</div>
+          <div class="kpi-sub">{{ turnosCerrados }} cerrados</div>
+        </div>
+        <div class="kpi compact">
+          <div class="kpi-label">Ventas en turnos</div>
+          <div class="kpi-value primary">{{ fmt(totalVentasTurnos) }}</div>
+          <div class="kpi-sub">Efectivo + tarjeta</div>
+        </div>
+        <div class="kpi compact">
+          <div class="kpi-label">Diferencia neta</div>
+          <div class="kpi-value" [class.positive]="diferenciaTurnos >= 0" [class.negative]="diferenciaTurnos < 0">
+            {{ fmt(diferenciaTurnos) }}
+          </div>
+          <div class="kpi-sub">Sobrante / faltante</div>
+        </div>
+      </div>
+
+      <div class="card full">
+        <table class="rep-table turnos-table">
+          <thead>
+            <tr>
+              <th *ngIf="visible('fecha')">Fecha</th>
+              <th *ngIf="visible('nombreCaja')">Caja</th>
+              <th *ngIf="visible('cajero')">Cajero</th>
+              <th *ngIf="visible('horaApertura')">Apertura</th>
+              <th *ngIf="visible('horaCierre')">Cierre</th>
+              <th *ngIf="visible('efectivoInicial')">Efectivo inicial</th>
+              <th *ngIf="visible('ventasEfectivo')">Ventas efectivo</th>
+              <th *ngIf="visible('ventasTarjeta')">Ventas tarjeta</th>
+              <th *ngIf="visible('efectivoContado')">Contado</th>
+              <th *ngIf="visible('diferencia')">Diferencia</th>
+              <th *ngIf="visible('estado')">Estado</th>
+              <th *ngIf="visible('observaciones')">Observaciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let t of turnosOrdenados">
+              <td *ngIf="visible('fecha')">{{ t.fecha }}</td>
+              <td class="td-bold" *ngIf="visible('nombreCaja')">{{ t.nombreCaja }}</td>
+              <td *ngIf="visible('cajero')">{{ t.cajero }}</td>
+              <td *ngIf="visible('horaApertura')">{{ t.horaApertura }}</td>
+              <td *ngIf="visible('horaCierre')">{{ t.horaCierre || 'Abierto' }}</td>
+              <td *ngIf="visible('efectivoInicial')">{{ fmt(t.efectivoInicial) }}</td>
+              <td *ngIf="visible('ventasEfectivo')">{{ fmt(t.ventasEfectivo) }}</td>
+              <td *ngIf="visible('ventasTarjeta')">{{ fmt(t.ventasTarjeta) }}</td>
+              <td *ngIf="visible('efectivoContado')">{{ t.efectivoContado == null ? 'Pendiente' : fmt(t.efectivoContado) }}</td>
+              <td *ngIf="visible('diferencia')">
+                <span class="badge-diff" [class.positive]="t.diferencia >= 0" [class.negative]="t.diferencia < 0">
+                  {{ fmt(t.diferencia) }}
+                </span>
+              </td>
+              <td *ngIf="visible('estado')"><span class="badge-estado" [class.abierto]="t.estado === 'abierto'">{{ t.estado }}</span></td>
+              <td class="td-notas" *ngIf="visible('observaciones')">{{ t.observaciones || '-' }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="empty-mini" *ngIf="turnos.length === 0">Sin turnos en este periodo</div>
+      </div>
+    </div>
+
+  </div>
+</div>

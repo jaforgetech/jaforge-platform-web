@@ -15,6 +15,7 @@ export interface TenantDto {
   tipoNegocio: string;
   monedaSimbolo: string;
   rol: string;
+  estado?: string;
 }
 
 export interface LoginResponse {

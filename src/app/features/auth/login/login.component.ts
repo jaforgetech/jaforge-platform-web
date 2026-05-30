@@ -1,6 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -23,20 +23,32 @@ import { AuthService } from '../../../core/services/auth.service';
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss']
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   loginForm: FormGroup;
   loading = false;
   hidePassword = true;
+  suspendedMessage: string | null = null;
 
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private router: Router,
+    private route: ActivatedRoute
   ) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(6)]]
     });
+  }
+
+  ngOnInit(): void {
+    const notice = localStorage.getItem('vendeapp_auth_notice');
+    const reason = this.route.snapshot.queryParamMap.get('reason');
+    if (notice || reason === 'suspended') {
+      this.suspendedMessage = notice ?? 'Esta empresa se encuentra suspendida. Contacta a soporte para reactivar el servicio.';
+      localStorage.removeItem('vendeapp_auth_notice');
+    }
   }
 
   get emailError(): string {
@@ -62,33 +74,33 @@ export class LoginComponent {
     this.loading = true;
 
     try {
-      await this.authService.login(this.loginForm.value);
-    } catch (err: any) {
-      // Detener spinner inmediatamente
-      this.loading = false;
+      const response = await this.authService.login(this.loginForm.value);
 
-      // Determinar mensaje según el tipo de error
-      let mensaje = 'Ocurrió un error inesperado. Intenta de nuevo.';
-
-      if (err?.status === 401) {
-        mensaje = 'Email o contraseña incorrectos.';
-      } else if (err?.status === 0) {
-        mensaje = 'No se pudo conectar al servidor. Verifica tu conexión.';
-      } else if (err?.status === 500) {
-        mensaje = 'Error en el servidor. Contacta al administrador.';
-      } else if (err?.error?.message) {
-        mensaje = err.error.message;
+      // Navegar según cantidad de tenants
+      if (response.tenants.length > 1 && !response.tenantId) {
+        // Multi-tenant: elegir empresa
+        this.router.navigate(['/auth/select-tenant']);
+      } else {
+        // Un solo tenant: ir al dashboard
+        this.router.navigate(['/dashboard']);
       }
 
-      // Mostrar snackbar de error
-      this.snackBar.open(mensaje, 'Cerrar', {
+    } catch (err: any) {
+      this.loading = false;
+
+      if (err?.code === 'TENANT_SUSPENDED') {
+        this.suspendedMessage = err.message;
+        this.loginForm.get('password')?.reset();
+        return;
+      }
+
+      this.snackBar.open(err?.message ?? 'Ocurrió un error inesperado. Intenta de nuevo.', 'Cerrar', {
         duration: 5000,
         panelClass: ['snack-error'],
         horizontalPosition: 'center',
         verticalPosition: 'top',
       });
 
-      // Limpiar campo de contraseña para que vuelva a intentar
       this.loginForm.get('password')?.reset();
     }
   }

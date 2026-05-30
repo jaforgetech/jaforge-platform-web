@@ -101,9 +101,9 @@
   </div>
 
   <!-- ══════════════════════════════
-       PASO 3: PIN
+       PASO 3: SELECCIONAR CAJA
   ══════════════════════════════ -->
-  <div class="paso-pin" *ngIf="paso === 'pin'">
+  <div class="paso-caja" *ngIf="paso === 'caja'">
     <button mat-icon-button type="button" class="btn-volver" (click)="volverACajeros()">
       <mat-icon>arrow_back</mat-icon>
     </button>
@@ -113,7 +113,57 @@
         {{ cajeroSeleccionado?.nombre?.charAt(0)?.toUpperCase() }}
       </div>
       <h2>{{ cajeroSeleccionado?.nombre }}</h2>
-      <p class="subtitulo">Ingresa tu PIN</p>
+    </div>
+
+    <p class="subtitulo">Selecciona la caja a operar</p>
+
+    <div class="cajeros-grid" *ngIf="!loading">
+      <button type="button"
+        class="cajero-btn"
+        [class.ocupada]="cajaOcupadaPorOtro(c)"
+        [class.turno-propio]="cajaConTurnoDelCajero(c)"
+        [disabled]="cajaOcupadaPorOtro(c)"
+        *ngFor="let c of cajas"
+        (click)="seleccionarCaja(c)">
+        <div class="cajero-avatar">
+          <mat-icon>point_of_sale</mat-icon>
+        </div>
+        <div class="cajero-nombre">{{ c.nombre }}</div>
+        <div class="caja-estado" *ngIf="cajaConTurnoDelCajero(c)">Tu turno abierto</div>
+        <div class="caja-estado ocupada" *ngIf="cajaOcupadaPorOtro(c)">En uso por {{ c.cajero }}</div>
+        <div class="caja-estado disponible" *ngIf="!c.ocupada">Disponible</div>
+      </button>
+
+      <div class="sin-cajeros" *ngIf="cajas.length === 0">
+        <mat-icon>point_of_sale</mat-icon>
+        <p>No hay cajas configuradas</p>
+      </div>
+    </div>
+
+    <div class="footer-link">
+      <a routerLink="/auth/login">
+        <button mat-button type="button">
+          <mat-icon>admin_panel_settings</mat-icon>
+          Acceso administrador
+        </button>
+      </a>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       PASO 4: PIN
+  ══════════════════════════════ -->
+  <div class="paso-pin" *ngIf="paso === 'pin'">
+    <button mat-icon-button type="button" class="btn-volver" (click)="volverACajas()">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+
+    <div class="cajero-info">
+      <div class="cajero-avatar grande">
+        {{ cajeroSeleccionado?.nombre?.charAt(0)?.toUpperCase() }}
+      </div>
+      <h2>{{ cajeroSeleccionado?.nombre }}</h2>
+      <p class="subtitulo">{{ cajaSeleccionada?.nombre }} &mdash; Ingresa tu PIN</p>
     </div>
 
     <div class="pin-display">

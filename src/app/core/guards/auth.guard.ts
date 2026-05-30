@@ -3,20 +3,19 @@ import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 
 export const authGuard: CanActivateFn = () => {
-  const auth = inject(AuthService);
   const router = inject(Router);
+  const auth = inject(AuthService);
+  const token = auth.getToken();
 
-  // Verificar signal primero
-  if (auth.isAuthenticated()) return true;
+  if (!token) {
+    return router.createUrlTree(['/auth/login']);
+  }
 
-  // Fallback: verificar localStorage directamente
-  try {
-    const saved = localStorage.getItem('vendeapp_session');
-    if (saved) {
-      const session = JSON.parse(saved);
-      if (session?.token) return true;
-    }
-  } catch {}
+  const user = auth.currentUser();
+  if (!user) {
+    auth.logout();
+    return false;
+  }
 
-  return router.createUrlTree(['/auth/login']);
+  return user.tenantId ? true : router.createUrlTree(['/auth/select-tenant']);
 };

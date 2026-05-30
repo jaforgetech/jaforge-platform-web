@@ -37,6 +37,18 @@ export class OrdenService {
     );
   }
 
+  async getById(ordenId: number): Promise<OrdenDto> {
+    return firstValueFrom(
+      this.http.get<OrdenDto>(`${this.API}/ordenes/${ordenId}`)
+    );
+  }
+
+  async getTurnoActual(): Promise<OrdenDto[]> {
+    return firstValueFrom(
+      this.http.get<OrdenDto[]>(`${this.API}/ordenes/turno-actual`)
+    );
+  }
+
   async nueva(): Promise<OrdenDto> {
     return firstValueFrom(
       this.http.post<OrdenDto>(`${this.API}/ordenes`, {})
@@ -64,6 +76,12 @@ export class OrdenService {
   async cancelar(ordenId: number): Promise<void> {
     await firstValueFrom(
       this.http.delete<void>(`${this.API}/ordenes/${ordenId}`)
+    );
+  }
+
+  async anular(ordenId: number, motivo?: string): Promise<OrdenDto> {
+    return firstValueFrom(
+      this.http.post<OrdenDto>(`${this.API}/ordenes/${ordenId}/anular`, { motivo })
     );
   }
 }

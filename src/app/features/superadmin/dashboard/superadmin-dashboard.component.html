@@ -1,0 +1,246 @@
+<div class="sa-layout">
+
+  <!-- TOPBAR -->
+  <div class="sa-topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="font-size:1.4rem">⚡</span>
+      <span style="font-weight:700;font-size:1.1rem;color:white">VendeApp</span>
+      <span style="background:rgba(255,255,255,.15);color:white;padding:2px 10px;
+                   border-radius:20px;font-size:.75rem;font-weight:600">SUPERADMIN</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px">
+      <span style="color:rgba(255,255,255,.8);font-size:.875rem">{{ nombreAdmin }}</span>
+      <button mat-icon-button type="button" style="color:white" (click)="logout()" title="Cerrar sesión">
+        <mat-icon>logout</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <div class="sa-content">
+
+    <!-- KPIs -->
+    <div class="sa-kpis">
+      <div class="sa-kpi green">
+        <mat-icon>business</mat-icon>
+        <div>
+          <div class="sa-kpi-val">{{ totalActivas }}</div>
+          <div class="sa-kpi-label">Activas</div>
+        </div>
+      </div>
+      <div class="sa-kpi red">
+        <mat-icon>block</mat-icon>
+        <div>
+          <div class="sa-kpi-val">{{ totalInactivas }}</div>
+          <div class="sa-kpi-label">Inactivas</div>
+        </div>
+      </div>
+      <div class="sa-kpi amber">
+        <mat-icon>schedule</mat-icon>
+        <div>
+          <div class="sa-kpi-val">{{ porVencer }}</div>
+          <div class="sa-kpi-label">Por vencer (≤5 días)</div>
+        </div>
+      </div>
+      <div class="sa-kpi red" *ngIf="vencidas > 0">
+        <mat-icon>warning</mat-icon>
+        <div>
+          <div class="sa-kpi-val">{{ vencidas }}</div>
+          <div class="sa-kpi-label">Vencidas</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HEADER ACCIONES -->
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+      <h2 style="margin:0;flex:1;font-size:1.2rem">Empresas registradas</h2>
+      <mat-form-field appearance="outline" style="min-width:220px">
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput [(ngModel)]="busqueda" placeholder="Buscar empresa o código..." />
+      </mat-form-field>
+      <mat-form-field appearance="outline" style="min-width:140px">
+        <mat-select [(ngModel)]="filtroEstado">
+          <mat-option value="todos">Todos</mat-option>
+          <mat-option value="activo">Activos</mat-option>
+          <mat-option value="inactivo">Inactivos</mat-option>
+          <mat-option value="suspendido">Suspendidos</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <button mat-raised-button color="primary" type="button" (click)="modalCrear=true">
+        <mat-icon>add</mat-icon> Nueva empresa
+      </button>
+    </div>
+
+    <div *ngIf="error" class="sa-error">{{ error }}</div>
+
+    <div *ngIf="loading" style="text-align:center;padding:60px">
+      <mat-spinner diameter="48"></mat-spinner>
+    </div>
+
+    <!-- TABLA -->
+    <div class="sa-card" *ngIf="!loading">
+      <table class="sa-table">
+        <thead>
+          <tr>
+            <th>Empresa</th>
+            <th>Código</th>
+            <th>Tipo</th>
+            <th>Plan</th>
+            <th>Estado</th>
+            <th>Próx. pago</th>
+            <th>Precio/mes</th>
+            <th>Ventas</th>
+            <th>Cajeros</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let e of empresasFiltradas" (click)="verDetalle(e.id)" style="cursor:pointer">
+            <td>
+              <div style="font-weight:600">{{ e.nombre }}</div>
+              <div style="font-size:.75rem;color:#6b7280">
+                Reg. {{ e.fechaRegistro | date:'dd/MM/yyyy' }}
+              </div>
+            </td>
+            <td>
+              <span style="font-family:monospace;font-weight:700;font-size:.95rem;
+                           color:#6366f1;letter-spacing:.1em">
+                {{ e.codigoCorto | uppercase }}
+              </span>
+            </td>
+            <td style="font-size:.875rem">{{ e.tipoNegocio | titlecase }}</td>
+            <td>
+              <span style="padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:700;white-space:nowrap"
+                    [style.background]="planBgColor(e.planNombre)"
+                    [style.color]="planColor(e.planNombre)">
+                {{ planEmoji(e.planNombre) }} {{ planLabel(e.planNombre) }}
+              </span>
+            </td>
+            <td>
+              <span class="sa-badge" [class]="estadoBadgeClass(e.estado)">
+                {{ e.estado | titlecase }}
+              </span>
+            </td>
+            <td>
+              <div *ngIf="e.fechaProximoPago" [class]="diasClass(e.diasParaVencer)"
+                   style="font-size:.875rem;font-weight:500">
+                {{ e.fechaProximoPago | date:'dd/MM/yyyy' }}
+              </div>
+              <div *ngIf="e.fechaProximoPago" style="font-size:.75rem;color:#6b7280">
+                <span [class]="diasClass(e.diasParaVencer)">
+                  {{ e.diasParaVencer < 0 ? 'Vencido ' + (-e.diasParaVencer) + 'd' :
+                     e.diasParaVencer === 0 ? 'Hoy' : 'En ' + e.diasParaVencer + ' días' }}
+                </span>
+              </div>
+              <span *ngIf="!e.fechaProximoPago" style="color:#9ca3af;font-size:.8rem">—</span>
+            </td>
+            <td style="font-weight:600">
+              <span *ngIf="e.montoPlan > 0">Q {{ e.montoPlan.toFixed(2) }}</span>
+              <span *ngIf="!e.montoPlan" style="color:#9ca3af">—</span>
+            </td>
+            <td style="text-align:center">{{ e.totalProductos }}</td>
+            <td style="text-align:center">{{ e.totalVentas }}</td>
+            <td style="text-align:center">{{ e.totalCajeros }}</td>
+            <td (click)="$event.stopPropagation()">
+              <div style="display:flex;gap:2px">
+                <button mat-icon-button type="button" title="Ver detalle" (click)="verDetalle(e.id)">
+                  <mat-icon>open_in_new</mat-icon>
+                </button>
+                <button mat-icon-button type="button" title="Activar"
+                        *ngIf="e.estado !== 'activo'"
+                        (click)="cambiarEstado(e, 'activo')">
+                  <mat-icon style="color:#16a34a">check_circle</mat-icon>
+                </button>
+                <button mat-icon-button type="button" title="Suspender"
+                        *ngIf="e.estado === 'activo'"
+                        (click)="cambiarEstado(e, 'suspendido')">
+                  <mat-icon style="color:#d97706">pause_circle</mat-icon>
+                </button>
+                <button mat-icon-button type="button" color="warn" title="Inactivar"
+                        (click)="eliminar(e)">
+                  <mat-icon>block</mat-icon>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="empresasFiltradas.length === 0">
+            <td colspan="10" style="text-align:center;padding:40px;color:#9ca3af">
+              Sin empresas registradas
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CREAR EMPRESA -->
+<div class="sa-modal-overlay" *ngIf="modalCrear" (click)="modalCrear=false">
+  <div class="sa-modal" (click)="$event.stopPropagation()">
+    <div class="sa-modal-header">
+      <h3>Nueva empresa</h3>
+      <button mat-icon-button type="button" (click)="modalCrear=false"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="sa-modal-body">
+
+      <div *ngIf="errorCrear" class="sa-error" style="margin-bottom:12px">{{ errorCrear }}</div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre empresa *</mat-label>
+          <input matInput [(ngModel)]="formCrear.nombreEmpresa" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Tipo de negocio</mat-label>
+          <mat-select [(ngModel)]="formCrear.tipoNegocio">
+            <mat-option value="restaurante">Restaurante</mat-option>
+            <mat-option value="tienda">Tienda</mat-option>
+            <mat-option value="farmacia">Farmacia</mat-option>
+            <mat-option value="ferreteria">Ferretería</mat-option>
+            <mat-option value="otro">Otro</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre administrador *</mat-label>
+          <input matInput [(ngModel)]="formCrear.nombreAdmin" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Email administrador *</mat-label>
+          <input matInput type="email" [(ngModel)]="formCrear.email" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Contraseña inicial *</mat-label>
+          <input matInput type="password" [(ngModel)]="formCrear.password" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Moneda</mat-label>
+          <mat-select [(ngModel)]="formCrear.monedaSimbolo">
+            <mat-option value="Q">Q — Quetzal</mat-option>
+            <mat-option value="$">$ — Dólar</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Plan</mat-label>
+          <mat-select [(ngModel)]="formCrear.planId" (ngModelChange)="onPlanCrearChange($event)">
+            <mat-option *ngFor="let p of planes" [value]="p.id">
+              {{ planEmoji(p.nombre) }} {{ planLabel(p.nombre) }} - Q {{ p.precio.toFixed(2) }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Fecha próximo pago</mat-label>
+          <input matInput type="date" [(ngModel)]="formCrear.fechaProximoPago" />
+        </mat-form-field>
+      </div>
+    </div>
+    <div class="sa-modal-footer">
+      <button mat-stroked-button type="button" (click)="modalCrear=false">Cancelar</button>
+      <button mat-raised-button color="primary" type="button"
+              [disabled]="creando || !formCrear.nombreEmpresa || !formCrear.email || !formCrear.password"
+              (click)="crearEmpresa()">
+        <mat-spinner diameter="20" *ngIf="creando"></mat-spinner>
+        <mat-icon *ngIf="!creando">add_business</mat-icon>
+        {{ creando ? 'Creando...' : 'Crear empresa' }}
+      </button>
+    </div>
+  </div>
+</div>

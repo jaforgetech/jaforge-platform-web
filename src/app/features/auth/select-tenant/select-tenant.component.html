@@ -8,14 +8,23 @@
     <h2>¿A qué negocio deseas ingresar?</h2>
     <p>Hola <strong>{{ auth.currentUser()?.nombre }}</strong>, selecciona el negocio.</p>
 
+    <div class="error" *ngIf="error">
+      <mat-icon>error_outline</mat-icon>
+      {{ error }}
+    </div>
+
     <div class="list">
       <mat-card class="tenant-card" *ngFor="let t of tenants" (click)="select(t)"
-                [class.busy]="selectedId === t.id">
+                [class.busy]="selectedId === t.id"
+                [class.suspended]="t.estado && t.estado !== 'activo'">
         <span class="icon">{{ getIcon(t.tipoNegocio) }}</span>
         <div class="info">
           <div class="nombre">{{ t.nombre }}</div>
           <div class="tipo">{{ t.tipoNegocio }}</div>
           <div class="rol"><mat-icon>shield</mat-icon>{{ t.rol }}</div>
+          <div class="status" *ngIf="t.estado && t.estado !== 'activo'">
+            <mat-icon>pause_circle</mat-icon> Suspendida
+          </div>
         </div>
         <mat-spinner *ngIf="selectedId === t.id" diameter="22"></mat-spinner>
         <mat-icon *ngIf="selectedId !== t.id" class="arrow">chevron_right</mat-icon>

@@ -1,0 +1,247 @@
+<!-- Modal detalle -->
+<div class="modal-overlay" *ngIf="pedidoSeleccionado" (click)="cerrarDetalle()">
+  <div class="modal" (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <div class="modal-title-row">
+        <h3>{{ pedidoSeleccionado.numero }}</h3>
+        <span class="estado-badge"
+              [style.background]="estadoMeta(pedidoSeleccionado.estado).color + '22'"
+              [style.color]="estadoMeta(pedidoSeleccionado.estado).color">
+          <mat-icon>{{ estadoMeta(pedidoSeleccionado.estado).icon }}</mat-icon>
+          {{ estadoMeta(pedidoSeleccionado.estado).label }}
+        </span>
+      </div>
+      <button mat-icon-button type="button" (click)="cerrarDetalle()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- Info cliente -->
+      <div class="detalle-seccion">
+        <div class="detalle-seccion-titulo">Cliente</div>
+        <div class="detalle-grid">
+          <div class="detalle-item">
+            <mat-icon>person</mat-icon>
+            <span>{{ pedidoSeleccionado.nombreCliente }}</span>
+          </div>
+          <div class="detalle-item">
+            <mat-icon>email</mat-icon>
+            <span>{{ pedidoSeleccionado.emailCliente }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Info entrega -->
+      <div class="detalle-seccion">
+        <div class="detalle-seccion-titulo">Entrega y pago</div>
+        <div class="detalle-grid">
+          <div class="detalle-item">
+            <mat-icon>local_shipping</mat-icon>
+            <span>{{ tipoEntrega(pedidoSeleccionado.tipoEntrega) }}</span>
+          </div>
+          <div class="detalle-item">
+            <mat-icon>payment</mat-icon>
+            <span>{{ metodoPago(pedidoSeleccionado.metodoPago) }}</span>
+          </div>
+          <!-- Estado de pago PayU -->
+          <div class="detalle-item" *ngIf="estadoPagoMeta(pedidoSeleccionado.estadoPago) as ep">
+            <mat-icon>credit_score</mat-icon>
+            <span class="estado-pago-badge"
+                  [style.color]="ep.color"
+                  [style.background]="ep.bg">
+              {{ ep.label }}
+            </span>
+          </div>
+          <div class="detalle-item" *ngIf="pedidoSeleccionado.notas">
+            <mat-icon>notes</mat-icon>
+            <span>{{ pedidoSeleccionado.notas }}</span>
+          </div>
+          <div class="detalle-item">
+            <mat-icon>schedule</mat-icon>
+            <span>{{ formatFecha(pedidoSeleccionado.createdAt) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Productos -->
+      <div class="detalle-seccion">
+        <div class="detalle-seccion-titulo">Productos</div>
+        <table class="detalle-tabla">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th class="text-right">Precio</th>
+              <th class="text-right">Cant.</th>
+              <th class="text-right">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let d of pedidoSeleccionado.detalles">
+              <td>{{ d.nombre }}</td>
+              <td class="text-right">{{ formatMoneda(d.precio) }}</td>
+              <td class="text-right">{{ d.cantidad }}</td>
+              <td class="text-right">{{ formatMoneda(d.subtotal) }}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3" class="text-right total-label">Total</td>
+              <td class="text-right total-valor">{{ formatMoneda(pedidoSeleccionado.total) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Cambiar estado -->
+      <div class="detalle-seccion" *ngIf="siguientesEstados(pedidoSeleccionado.estado).length > 0">
+        <div class="detalle-seccion-titulo">Actualizar estado</div>
+        <div class="estado-select-row">
+          <mat-form-field appearance="outline" style="min-width:220px">
+            <mat-label>Nuevo estado</mat-label>
+            <mat-select [(ngModel)]="nuevoEstado">
+              <mat-option [value]="pedidoSeleccionado.estado">
+                — Sin cambio ({{ estadoMeta(pedidoSeleccionado.estado).label }}) —
+              </mat-option>
+              <mat-option *ngFor="let s of siguientesEstados(pedidoSeleccionado.estado)" [value]="s">
+                {{ estadoMeta(s).label }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <button mat-raised-button color="primary" type="button"
+                  [disabled]="nuevoEstado === pedidoSeleccionado.estado || guardandoEstado"
+                  (click)="guardarEstado()">
+            <mat-icon>{{ guardandoEstado ? 'hourglass_empty' : 'save' }}</mat-icon>
+            {{ guardandoEstado ? 'Guardando…' : 'Aplicar' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Estado final -->
+      <div class="estado-final-info"
+           *ngIf="siguientesEstados(pedidoSeleccionado.estado).length === 0">
+        <mat-icon [style.color]="estadoMeta(pedidoSeleccionado.estado).color">
+          {{ estadoMeta(pedidoSeleccionado.estado).icon }}
+        </mat-icon>
+        Pedido en estado final: <strong>{{ estadoMeta(pedidoSeleccionado.estado).label }}</strong>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Cabecera -->
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-icon"><mat-icon>storefront</mat-icon></div>
+    <div>
+      <h1>Pedidos Online</h1>
+      <div class="page-sub">Pedidos recibidos desde la tienda online</div>
+    </div>
+  </div>
+  <button mat-stroked-button type="button" (click)="cargar()">
+    <mat-icon>refresh</mat-icon> Actualizar
+  </button>
+</div>
+
+<!-- Banners -->
+<div class="error-banner" *ngIf="error">
+  <mat-icon>error</mat-icon> {{ error }}
+  <button mat-icon-button type="button" (click)="error=''"><mat-icon>close</mat-icon></button>
+</div>
+<div class="success-banner" *ngIf="success">
+  <mat-icon>check_circle</mat-icon> {{ success }}
+</div>
+
+<!-- Tabs de estado -->
+<div class="tabs-bar">
+  <button *ngFor="let t of tabs"
+          type="button" class="tab-btn"
+          [class.active]="filtroEstado === t.key"
+          (click)="setFiltro(t.key)">
+    <mat-icon>{{ t.icon }}</mat-icon> {{ t.label }}
+  </button>
+</div>
+
+<!-- Cargando -->
+<div class="loading-row" *ngIf="loading">
+  <mat-spinner diameter="36"></mat-spinner>
+</div>
+
+<!-- Sin pedidos -->
+<div class="empty-state" *ngIf="!loading && pedidos.length === 0">
+  <mat-icon>inbox</mat-icon>
+  <p *ngIf="filtroEstado === 'todos'">Aún no hay pedidos online. Comparte tu tienda para empezar a recibir pedidos.</p>
+  <p *ngIf="filtroEstado !== 'todos'">No hay pedidos con estado "<strong>{{ estadoMeta(filtroEstado).label }}</strong>".</p>
+</div>
+
+<!-- Tarjetas de pedidos -->
+<div class="pedidos-grid" *ngIf="!loading && pedidos.length > 0">
+  <div class="pedido-card" *ngFor="let p of pedidos" (click)="abrirDetalle(p)">
+
+    <div class="pedido-card-top">
+      <span class="pedido-numero">{{ p.numero }}</span>
+      <span class="estado-badge"
+            [style.background]="estadoMeta(p.estado).color + '22'"
+            [style.color]="estadoMeta(p.estado).color">
+        <mat-icon>{{ estadoMeta(p.estado).icon }}</mat-icon>
+        {{ estadoMeta(p.estado).label }}
+      </span>
+    </div>
+
+    <div class="pedido-cliente">
+      <mat-icon>person</mat-icon> {{ p.nombreCliente }}
+    </div>
+
+    <div class="pedido-meta">
+      <span>
+        <mat-icon>{{ p.tipoEntrega === 'domicilio' ? 'local_shipping' : 'store' }}</mat-icon>
+        {{ tipoEntrega(p.tipoEntrega) }}
+      </span>
+      <span>
+        <mat-icon>payment</mat-icon>
+        {{ metodoPago(p.metodoPago) }}
+      </span>
+      <!-- Badge estado de pago (solo pedidos con tarjeta) -->
+      <span *ngIf="estadoPagoMeta(p.estadoPago) as ep"
+            class="estado-pago-badge"
+            [style.color]="ep.color"
+            [style.background]="ep.bg">
+        {{ ep.label }}
+      </span>
+    </div>
+
+    <div class="pedido-footer">
+      <span class="pedido-total">{{ formatMoneda(p.total) }}</span>
+      <span class="pedido-fecha">{{ formatFecha(p.createdAt) }}</span>
+    </div>
+
+    <div class="pedido-items-resumen">
+      <span *ngFor="let d of p.detalles.slice(0,3)" class="item-chip">
+        {{ d.nombre }} ×{{ d.cantidad }}
+      </span>
+      <span *ngIf="p.detalles.length > 3" class="item-chip item-chip-more">
+        +{{ p.detalles.length - 3 }} más
+      </span>
+    </div>
+
+  </div>
+</div>
+
+<!-- Paginación -->
+<div class="paginacion" *ngIf="!loading && totalPaginas > 1">
+  <button mat-stroked-button type="button"
+          [disabled]="pagina <= 1"
+          (click)="irPagina(pagina - 1)">
+    <mat-icon>chevron_left</mat-icon>
+  </button>
+  <span>Página {{ pagina }} de {{ totalPaginas }} · {{ total }} pedidos</span>
+  <button mat-stroked-button type="button"
+          [disabled]="pagina >= totalPaginas"
+          (click)="irPagina(pagina + 1)">
+    <mat-icon>chevron_right</mat-icon>
+  </button>
+</div>

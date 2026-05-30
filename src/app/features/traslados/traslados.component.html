@@ -1,0 +1,588 @@
+<div class="tra-layout">
+
+  <!-- ── MENSAJES ── -->
+  <div class="msg-banner success" *ngIf="success">
+    <mat-icon>check_circle</mat-icon> {{ success }}
+    <button type="button" (click)="limpiarMensajes()"><mat-icon>close</mat-icon></button>
+  </div>
+  <div class="msg-banner error" *ngIf="error">
+    <mat-icon>error_outline</mat-icon> {{ error }}
+    <button type="button" (click)="limpiarMensajes()"><mat-icon>close</mat-icon></button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       VISTA: LISTA
+  ══════════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="vista === 'lista'">
+
+    <!-- Cabecera -->
+    <div class="page-header">
+      <div class="page-header-left">
+        <div class="page-icon">
+          <mat-icon>swap_horiz</mat-icon>
+        </div>
+        <div>
+          <h1>Traslados</h1>
+          <div class="page-sub" *ngIf="sucursalActual">
+            {{ sucursalActual.nombre }}
+          </div>
+          <div class="page-sub" *ngIf="!sucursalActual">Todas las sucursales</div>
+        </div>
+      </div>
+      <div class="page-header-actions">
+        <button class="btn-refresh" type="button" (click)="cargarLista()" [disabled]="loading">
+          <mat-icon>refresh</mat-icon>
+        </button>
+        <button class="btn-primary" type="button" *ngIf="puedeCrear" (click)="abrirCrear()">
+          <mat-icon>add</mat-icon> Nuevo traslado
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="spinner-center" *ngIf="loading">
+      <mat-spinner diameter="40"></mat-spinner>
+    </div>
+
+    <!-- Alerta para sucursal destino -->
+    <div class="recepcion-alert" *ngIf="!loading && pendientesRecepcion.length > 0">
+      <div class="recepcion-alert-icon">
+        <mat-icon>notifications_active</mat-icon>
+      </div>
+      <div class="recepcion-alert-body">
+        <strong>{{ pendientesRecepcion.length }} traslado{{ pendientesRecepcion.length === 1 ? '' : 's' }} pendiente{{ pendientesRecepcion.length === 1 ? '' : 's' }} de recibir</strong>
+        <span>Estos envios ya salieron de origen y esperan confirmacion fisica en esta sucursal.</span>
+      </div>
+      <button class="btn-primary" type="button" (click)="abrirDetalle(pendientesRecepcion[0].id)">
+        <mat-icon>fact_check</mat-icon> Revisar
+      </button>
+    </div>
+
+    <!-- Lista vacía -->
+    <div class="empty-state" *ngIf="!loading && traslados.length === 0">
+      <mat-icon>swap_horiz</mat-icon>
+      <p>No hay traslados registrados</p>
+      <span class="empty-hint" *ngIf="puedeCrear">Crea el primer traslado entre sucursales</span>
+      <button class="btn-primary" type="button" *ngIf="puedeCrear" (click)="abrirCrear()">
+        <mat-icon>add</mat-icon> Nuevo traslado
+      </button>
+    </div>
+
+    <!-- Cards de traslados -->
+    <div class="tra-list" *ngIf="!loading && traslados.length > 0">
+      <div class="tra-card"
+        *ngFor="let t of traslados"
+        [class.pending-receive]="pendientesIds.has(t.id)"
+        (click)="abrirDetalle(t.id)">
+
+        <!-- Fila superior: folio + badge -->
+        <div class="tra-card-top">
+          <span class="tra-folio">{{ t.folio }}</span>
+          <span class="badge" [ngClass]="estadoClass[t.estado]">
+            {{ estadoLabel[t.estado] }}
+          </span>
+          <span class="badge badge-alert" *ngIf="pendientesIds.has(t.id)">
+            Por recibir
+          </span>
+        </div>
+
+        <!-- Ruta: origen → destino -->
+        <div class="tra-ruta">
+          <div class="tra-sucursal">
+            <mat-icon>storefront</mat-icon>
+            <span>{{ t.sucursalOrigen }}</span>
+          </div>
+          <mat-icon class="tra-arrow">east</mat-icon>
+          <div class="tra-sucursal">
+            <mat-icon>store</mat-icon>
+            <span>{{ t.sucursalDestino }}</span>
+          </div>
+        </div>
+
+        <!-- Pie: fecha + items -->
+        <div class="tra-card-foot">
+          <span class="tra-meta">
+            <mat-icon>inventory_2</mat-icon>
+            {{ t.totalItems }} {{ t.totalItems === 1 ? 'item' : 'items' }}
+          </span>
+          <span class="tra-meta">
+            <mat-icon>schedule</mat-icon>
+            {{ t.createdAt | date:'dd/MM/yyyy' }}
+          </span>
+        </div>
+
+      </div>
+    </div>
+
+  </ng-container>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       VISTA: CREAR (wizard 3 pasos)
+  ══════════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="vista === 'crear'">
+
+    <!-- Cabecera -->
+    <div class="page-header">
+      <div class="page-header-left">
+        <button class="btn-back" type="button" (click)="volver()">
+          <mat-icon>arrow_back</mat-icon>
+        </button>
+        <div>
+          <h1>Nuevo traslado</h1>
+          <div class="page-sub">Paso {{ pasoCrear }} de 3</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Indicador de pasos -->
+    <div class="wizard-steps">
+      <div class="wizard-step" [class.active]="pasoCrear >= 1" [class.done]="pasoCrear > 1">
+        <div class="step-dot">{{ pasoCrear > 1 ? '' : '1' }}
+          <mat-icon *ngIf="pasoCrear > 1">check</mat-icon>
+        </div>
+        <span>Destino</span>
+      </div>
+      <div class="step-line" [class.done]="pasoCrear > 1"></div>
+      <div class="wizard-step" [class.active]="pasoCrear >= 2" [class.done]="pasoCrear > 2">
+        <div class="step-dot">{{ pasoCrear > 2 ? '' : '2' }}
+          <mat-icon *ngIf="pasoCrear > 2">check</mat-icon>
+        </div>
+        <span>Productos</span>
+      </div>
+      <div class="step-line" [class.done]="pasoCrear > 2"></div>
+      <div class="wizard-step" [class.active]="pasoCrear >= 3">
+        <div class="step-dot">3</div>
+        <span>Confirmar</span>
+      </div>
+    </div>
+
+    <!-- ── PASO 1: Elegir sucursal destino ── -->
+    <div class="wizard-body" *ngIf="pasoCrear === 1">
+      <h2 class="wizard-title">¿A qué sucursal vas a enviar?</h2>
+      <p class="wizard-hint">Origen: <strong>{{ sucursalActual?.nombre ?? 'Sucursal actual' }}</strong></p>
+
+      <div class="sucursal-grid">
+        <div class="sucursal-option"
+          *ngFor="let s of sucursales"
+          [class.selected]="sucursalDestinoId === s.id"
+          (click)="sucursalDestinoId = s.id">
+          <mat-icon>{{ s.esCentroDistribucion ? 'warehouse' : 'storefront' }}</mat-icon>
+          <div class="sucursal-option-info">
+            <span class="sucursal-option-nombre">{{ s.nombre }}</span>
+            <span class="sucursal-option-tipo" *ngIf="s.esCentroDistribucion">Centro de distribución</span>
+            <span class="sucursal-option-tipo" *ngIf="s.esPrincipal && !s.esCentroDistribucion">Sucursal principal</span>
+          </div>
+          <mat-icon class="check-icon" *ngIf="sucursalDestinoId === s.id">check_circle</mat-icon>
+        </div>
+      </div>
+
+      <div class="empty-state small" *ngIf="sucursales.length === 0">
+        <mat-icon>info</mat-icon>
+        <p>No hay otras sucursales disponibles</p>
+      </div>
+
+      <div class="wizard-section">
+        <label class="field-label">Notas del traslado (opcional)</label>
+        <textarea class="field-input" [(ngModel)]="notasTraslado"
+          placeholder="Ej. Reabastecimiento urgente, ajuste de inventario..."
+          rows="3"></textarea>
+      </div>
+
+      <div class="wizard-footer">
+        <button class="btn-ghost" type="button" (click)="volver()">Cancelar</button>
+        <button class="btn-primary" type="button"
+          [disabled]="!sucursalDestinoId || loading"
+          (click)="irPaso2()">
+          <mat-spinner diameter="18" *ngIf="loading"></mat-spinner>
+          Elegir productos <mat-icon *ngIf="!loading">arrow_forward</mat-icon>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── PASO 2: Seleccionar productos ── -->
+    <div class="wizard-body paso2" *ngIf="pasoCrear === 2">
+      <div class="paso2-layout">
+
+        <!-- Panel izquierdo: catálogo -->
+        <div class="catalogo-panel">
+          <div class="panel-header">
+            <h3>Inventario disponible</h3>
+            <span class="panel-count">{{ inventarioDisponibleCount }} disponibles</span>
+          </div>
+
+          <!-- Buscador -->
+          <div class="search-box">
+            <mat-icon>search</mat-icon>
+            <input type="text" [(ngModel)]="busquedaInv" (ngModelChange)="filtrarInventario()"
+              placeholder="Buscar producto o categoría..." />
+            <button type="button" *ngIf="busquedaInv" (click)="busquedaInv=''; filtrarInventario()">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+
+          <!-- Lista de items del inventario -->
+          <div class="catalogo-list">
+            <div class="catalogo-item"
+              *ngFor="let inv of inventarioFiltrado"
+              [class.disabled]="inv.stock <= 0"
+              (click)="agregarItem(inv)">
+              <div class="catalogo-item-info">
+                <span class="catalogo-item-nombre">{{ inv.nombre }}</span>
+                <span class="catalogo-item-meta">{{ inv.categoria }} · {{ inv.stock }} {{ inv.unidad }}</span>
+                <span class="catalogo-item-blocked sin-stock" *ngIf="inv.stock <= 0">
+                  <mat-icon>block</mat-icon> Sin stock en origen
+                </span>
+              </div>
+              <button class="btn-add-item" type="button" [disabled]="inv.stock <= 0">
+                <mat-icon>{{ inv.stock <= 0 ? 'block' : 'add' }}</mat-icon>
+              </button>
+            </div>
+
+            <div class="empty-state small" *ngIf="inventarioFiltrado.length === 0 && busquedaInv">
+              <mat-icon>search_off</mat-icon>
+              <p>Sin resultados para "{{ busquedaInv }}"</p>
+            </div>
+            <div class="empty-state small" *ngIf="inventarioFiltrado.length === 0 && !busquedaInv">
+              <mat-icon>inventory_2</mat-icon>
+              <p>Todos los items ya fueron agregados</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel derecho: seleccionados -->
+        <div class="seleccionados-panel">
+          <div class="panel-header">
+            <h3>En este traslado</h3>
+            <span class="panel-count">{{ itemsSeleccionados.length }} seleccionados</span>
+          </div>
+
+          <div class="empty-state small" *ngIf="itemsSeleccionados.length === 0">
+            <mat-icon>add_shopping_cart</mat-icon>
+            <p>Agrega productos desde el catálogo</p>
+          </div>
+
+          <div class="seleccionados-list">
+            <div class="seleccionado-row" *ngFor="let item of itemsSeleccionados; let i = index">
+              <div class="seleccionado-info">
+                <span class="seleccionado-nombre">{{ item.inv.nombre }}</span>
+                <span class="seleccionado-meta">Disponible: {{ item.inv.stock }} {{ item.inv.unidad }}</span>
+              </div>
+              <div class="seleccionado-controls">
+                <button class="qty-btn" type="button"
+                  (click)="item.cantidad = item.cantidad > 1 ? item.cantidad - 1 : 1">
+                  <mat-icon>remove</mat-icon>
+                </button>
+                <input class="qty-input" type="number" [(ngModel)]="item.cantidad"
+                  min="1" [max]="item.inv.stock"
+                  (ngModelChange)="clampCantidad(item)" />
+                <button class="qty-btn" type="button"
+                  (click)="item.cantidad = item.cantidad < item.inv.stock ? item.cantidad + 1 : item.inv.stock">
+                  <mat-icon>add</mat-icon>
+                </button>
+              </div>
+              <button class="btn-remove" type="button" (click)="quitarItem(i)">
+                <mat-icon>delete_outline</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="wizard-footer">
+        <button class="btn-ghost" type="button" (click)="pasoCrear = 1">
+          <mat-icon>arrow_back</mat-icon> Atrás
+        </button>
+        <button class="btn-primary" type="button"
+          [disabled]="itemsSeleccionados.length === 0"
+          (click)="irPaso3()">
+          Revisar <mat-icon>arrow_forward</mat-icon>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── PASO 3: Resumen y confirmación ── -->
+    <div class="wizard-body" *ngIf="pasoCrear === 3">
+      <h2 class="wizard-title">Revisa el traslado</h2>
+
+      <!-- Info del traslado -->
+      <div class="resumen-info">
+        <div class="resumen-ruta">
+          <div class="resumen-sucursal">
+            <mat-icon>storefront</mat-icon>
+            <div>
+              <span class="resumen-label">Origen</span>
+              <span class="resumen-value">{{ sucursalActual?.nombre }}</span>
+            </div>
+          </div>
+          <mat-icon class="resumen-arrow">east</mat-icon>
+          <div class="resumen-sucursal">
+            <mat-icon>store</mat-icon>
+            <div>
+              <span class="resumen-label">Destino</span>
+              <span class="resumen-value">{{ sucursalDestinoNombre }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="resumen-nota" *ngIf="notasTraslado">
+          <mat-icon>notes</mat-icon>
+          <span>{{ notasTraslado }}</span>
+        </div>
+      </div>
+
+      <!-- Tabla de items -->
+      <table class="resumen-table">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Categoría</th>
+            <th style="text-align:right">Cantidad</th>
+            <th>Unidad</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of itemsSeleccionados">
+            <td style="font-weight:500">{{ item.inv.nombre }}</td>
+            <td style="color:var(--color-text-2)">{{ item.inv.categoria }}</td>
+            <td style="text-align:right;font-weight:700;color:var(--color-primary)">{{ item.cantidad }}</td>
+            <td>{{ item.inv.unidad }}</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4" style="text-align:right;font-size:.85rem;color:var(--color-text-2)">
+              {{ itemsSeleccionados.length }} {{ itemsSeleccionados.length === 1 ? 'producto' : 'productos' }} en el traslado
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div class="wizard-footer">
+        <button class="btn-ghost" type="button" (click)="pasoCrear = 2">
+          <mat-icon>arrow_back</mat-icon> Atrás
+        </button>
+        <button class="btn-primary" type="button" [disabled]="loading" (click)="confirmarCrear()">
+          <mat-spinner diameter="18" *ngIf="loading"></mat-spinner>
+          <mat-icon *ngIf="!loading">check</mat-icon>
+          Crear traslado
+        </button>
+      </div>
+    </div>
+
+  </ng-container>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       VISTA: DETALLE (manifiesto)
+  ══════════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="vista === 'detalle' && trasladoActual">
+
+    <!-- Cabecera -->
+    <div class="page-header">
+      <div class="page-header-left">
+        <button class="btn-back" type="button" (click)="volver()">
+          <mat-icon>arrow_back</mat-icon>
+        </button>
+        <div>
+          <h1>{{ trasladoActual.folio }}</h1>
+          <div class="page-sub">
+            <span class="badge" [ngClass]="estadoClass[trasladoActual.estado]">
+              {{ estadoLabel[trasladoActual.estado] }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="page-header-actions">
+        <!-- Enviar: solo owner/admin en borrador -->
+        <button class="btn-primary" type="button"
+          *ngIf="trasladoActual.estado === 'borrador' && puedeCrear"
+          [disabled]="loading" (click)="enviar(trasladoActual.id)">
+          <mat-icon>local_shipping</mat-icon> Enviar
+        </button>
+        <!-- Recibir: en_transito, cualquier usuario con permiso -->
+        <button class="btn-success" type="button"
+          *ngIf="trasladoActual.estado === 'en_transito' && esSucursalDestinoActual"
+          [disabled]="loading" (click)="abrirRecibir()">
+          <mat-icon>fact_check</mat-icon> Recibir y cuadrar
+        </button>
+        <div class="destino-lock"
+          *ngIf="trasladoActual.estado === 'en_transito' && !esSucursalDestinoActual">
+          <mat-icon>lock</mat-icon>
+          Recibible solo en {{ trasladoActual.sucursalDestino }}
+        </div>
+        <!-- Cancelar: solo borrador y con permiso -->
+        <button class="btn-danger" type="button"
+          *ngIf="trasladoActual.estado === 'borrador' && puedeCrear"
+          [disabled]="loading" (click)="cancelar(trasladoActual.id)">
+          <mat-icon>cancel</mat-icon> Cancelar
+        </button>
+      </div>
+    </div>
+
+    <!-- Info del traslado -->
+    <div class="detalle-info-bar">
+      <div class="detalle-ruta">
+        <div class="info-sucursal">
+          <mat-icon>storefront</mat-icon>
+          <div>
+            <span class="info-label">Origen</span>
+            <span class="info-value">{{ trasladoActual.sucursalOrigen }}</span>
+          </div>
+        </div>
+        <mat-icon class="info-arrow">east</mat-icon>
+        <div class="info-sucursal">
+          <mat-icon>store</mat-icon>
+          <div>
+            <span class="info-label">Destino</span>
+            <span class="info-value">{{ trasladoActual.sucursalDestino }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-metas">
+        <div class="info-meta">
+          <span class="info-label">Creado</span>
+          <span class="info-value">{{ trasladoActual.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+        <div class="info-meta" *ngIf="trasladoActual.updatedAt">
+          <span class="info-label">Actualizado</span>
+          <span class="info-value">{{ trasladoActual.updatedAt | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+        <div class="info-meta" *ngIf="trasladoActual.notas">
+          <span class="info-label">Notas</span>
+          <span class="info-value">{{ trasladoActual.notas }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manifiesto de items -->
+    <div class="detalle-body">
+      <h3 class="detalle-section-title">Manifiesto de items</h3>
+
+      <div class="card" style="padding:0;overflow:hidden">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th style="text-align:right">Enviado</th>
+              <th style="text-align:right"
+                *ngIf="trasladoActual.estado === 'recibido' || trasladoActual.estado === 'con_diferencias'">
+                Recibido
+              </th>
+              <th style="text-align:right"
+                *ngIf="trasladoActual.estado === 'recibido' || trasladoActual.estado === 'con_diferencias'">
+                Diferencia
+              </th>
+              <th>Notas</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let d of trasladoActual.detalles"
+              [class.row-diff]="d.diferencia !== null && d.diferencia !== undefined && d.diferencia !== 0">
+              <td style="font-weight:500">{{ d.nombre }}</td>
+              <td style="text-align:right">{{ d.cantidadEnviada }}</td>
+              <td style="text-align:right"
+                *ngIf="trasladoActual.estado === 'recibido' || trasladoActual.estado === 'con_diferencias'">
+                {{ d.cantidadRecibida ?? '—' }}
+              </td>
+              <td style="text-align:right"
+                *ngIf="trasladoActual.estado === 'recibido' || trasladoActual.estado === 'con_diferencias'">
+                <span *ngIf="d.diferencia !== null && d.diferencia !== undefined"
+                  class="diff-badge"
+                  [class.ok]="d.diferencia === 0"
+                  [class.neg]="d.diferencia < 0"
+                  [class.pos]="d.diferencia > 0">
+                  {{ d.diferencia > 0 ? '+' : '' }}{{ d.diferencia }}
+                </span>
+                <span *ngIf="d.diferencia === null || d.diferencia === undefined">—</span>
+              </td>
+              <td style="color:var(--color-text-2);font-size:.85rem">{{ d.notas || '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Alerta de diferencias -->
+      <div class="alerta-diff" *ngIf="trasladoActual.estado === 'con_diferencias'">
+        <mat-icon>warning_amber</mat-icon>
+        <span>Este traslado presenta diferencias entre las cantidades enviadas y recibidas.</span>
+      </div>
+    </div>
+
+  </ng-container>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       VISTA: RECIBIR (cuadre físico)
+  ══════════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="vista === 'recibir'">
+
+    <!-- Cabecera -->
+    <div class="page-header">
+      <div class="page-header-left">
+        <button class="btn-back" type="button" (click)="volver()">
+          <mat-icon>arrow_back</mat-icon>
+        </button>
+        <div>
+          <h1>Recepción</h1>
+          <div class="page-sub">{{ trasladoActual?.folio }} — Ingresa las cantidades físicas recibidas</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instrucción -->
+    <div class="recibir-instruccion">
+      <mat-icon>fact_check</mat-icon>
+      <div>
+        <strong>Conteo físico</strong>
+        <p>Verifica cada producto y ajusta la cantidad real que recibiste. El sistema calculará las diferencias automáticamente.</p>
+      </div>
+    </div>
+
+    <!-- Tabla de recepción -->
+    <div class="recibir-body">
+      <div class="recepcion-row" *ngFor="let r of recepcion">
+        <div class="recepcion-info">
+          <span class="recepcion-nombre">{{ r.nombre }}</span>
+          <span class="recepcion-esperado">Esperado: <strong>{{ r.cantidadEnviada }}</strong></span>
+        </div>
+
+        <div class="recepcion-qty">
+          <button class="qty-btn" type="button"
+            (click)="r.cantidadRecibida = r.cantidadRecibida > 0 ? r.cantidadRecibida - 1 : 0">
+            <mat-icon>remove</mat-icon>
+          </button>
+          <input class="qty-input" type="number" [(ngModel)]="r.cantidadRecibida" min="0" />
+          <button class="qty-btn" type="button"
+            (click)="r.cantidadRecibida = r.cantidadRecibida + 1">
+            <mat-icon>add</mat-icon>
+          </button>
+        </div>
+
+        <!-- Indicador de diferencia en tiempo real -->
+        <div class="recepcion-diff"
+          [class.ok]="r.cantidadRecibida === r.cantidadEnviada"
+          [class.neg]="r.cantidadRecibida < r.cantidadEnviada"
+          [class.pos]="r.cantidadRecibida > r.cantidadEnviada">
+          <ng-container *ngIf="r.cantidadRecibida === r.cantidadEnviada">
+            <mat-icon>check_circle</mat-icon>
+          </ng-container>
+          <ng-container *ngIf="r.cantidadRecibida !== r.cantidadEnviada">
+            {{ r.cantidadRecibida - r.cantidadEnviada > 0 ? '+' : '' }}{{ r.cantidadRecibida - r.cantidadEnviada }}
+          </ng-container>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer de acciones -->
+    <div class="recibir-footer">
+      <button class="btn-ghost" type="button" (click)="volver()">Cancelar</button>
+      <button class="btn-success" type="button" [disabled]="loading" (click)="confirmarRecepcion()">
+        <mat-spinner diameter="18" *ngIf="loading"></mat-spinner>
+        <mat-icon *ngIf="!loading">check</mat-icon>
+        Confirmar recepción
+      </button>
+    </div>
+
+  </ng-container>
+
+</div>

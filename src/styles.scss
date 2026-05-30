@@ -1,59 +1,351 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
 
-html {
-  height: 100%;
-  @include mat.theme(
-    (
-      color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
-      ),
-      typography: Roboto,
-      density: 0,
-    )
-  );
+// ── TOKENS ──────────────────────────────────────────
+:root {
+  --color-primary:     #1a237e;
+  --color-primary-lt:  #e8eaf6;
+  --color-accent:      #1565c0;
+  --color-surface:     #ffffff;
+  --color-bg:          #f5f6fa;
+  --color-border:      #e8e8ec;
+  --color-text:        #111827;
+  --color-text-2:      #6b7280;
+  --color-text-3:      #9ca3af;
+  --color-green:       #16a34a;
+  --color-green-lt:    #dcfce7;
+  --color-red:         #dc2626;
+  --color-red-lt:      #fee2e2;
+  --color-amber:       #d97706;
+  --color-amber-lt:    #fef3c7;
+  --color-blue:        #2563eb;
+  --color-blue-lt:     #dbeafe;
+  --sidebar-w:         240px;
+  --sidebar-w-collapsed: 60px;
+  --header-h:          56px;
+  --radius:            8px;
+  --radius-lg:         12px;
+  --shadow-sm:         0 1px 3px rgba(0,0,0,.08);
+  --shadow-md:         0 4px 12px rgba(0,0,0,.10);
+  --font:              'Inter', -apple-system, sans-serif;
+}
+
+html { height: 100%;
+  @include mat.theme((
+    color: (
+      primary: mat.$azure-palette,
+      tertiary: mat.$blue-palette,
+    ),
+    typography: Roboto,
+    density: 0,
+  ));
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
   margin: 0;
   height: 100%;
+  font-family: var(--font);
+  background: var(--color-bg);
+  color: var(--color-text);
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* You can add global styles to this file, and also import other style files */
+// ── RESET MATERIAL ──────────────────────────────────
+.mat-mdc-form-field {
+  --mdc-outlined-text-field-container-shape: var(--radius);
+  font-family: var(--font) !important;
+}
 
+// ── LAYOUT SHELL ────────────────────────────────────
+.app-shell {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
 
-// Snackbar de error
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: margin-left 0.25s ease;
+}
+
+.page-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+// ── PAGE HEADER (shared) ─────────────────────────────
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+
+  .page-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    .page-icon {
+      width: 36px; height: 36px;
+      background: var(--color-primary-lt);
+      border-radius: var(--radius);
+      display: flex; align-items: center; justify-content: center;
+      mat-icon { color: var(--color-primary); font-size: 20px; }
+    }
+
+    h1 {
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--color-text);
+      margin: 0;
+    }
+
+    .page-sub {
+      font-size: 0.8rem;
+      color: var(--color-text-2);
+    }
+  }
+
+  .page-header-actions { display: flex; gap: 8px; }
+}
+
+// ── CARDS ────────────────────────────────────────────
+.card {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+
+  .card-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-text-2);
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    margin-bottom: 14px;
+  }
+}
+
+// ── KPI CARDS ────────────────────────────────────────
+.kpi-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  padding: 18px 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+
+  .kpi-icon {
+    width: 42px; height: 42px;
+    border-radius: var(--radius);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    mat-icon { font-size: 22px; }
+  }
+
+  .kpi-body {
+    flex: 1;
+    .kpi-label { font-size: 0.78rem; color: var(--color-text-2); margin-bottom: 4px; }
+    .kpi-value { font-size: 1.35rem; font-weight: 700; color: var(--color-text); line-height: 1.2; }
+    .kpi-sub   { font-size: 0.75rem; color: var(--color-text-3); margin-top: 3px; }
+  }
+
+  &.green  { .kpi-icon { background: var(--color-green-lt); mat-icon { color: var(--color-green); } } }
+  &.red    { .kpi-icon { background: var(--color-red-lt);   mat-icon { color: var(--color-red);   } } }
+  &.amber  { .kpi-icon { background: var(--color-amber-lt); mat-icon { color: var(--color-amber); } } }
+  &.blue   { .kpi-icon { background: var(--color-blue-lt);  mat-icon { color: var(--color-blue);  } } }
+}
+
+// ── TABLES ───────────────────────────────────────────
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  thead tr {
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+    th {
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--color-text-2);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+  }
+
+  tbody tr {
+    border-bottom: 1px solid #f3f4f6;
+    transition: background .1s;
+    &:hover { background: #fafbfc; }
+    &:last-child { border-bottom: none; }
+    td { padding: 10px 14px; vertical-align: middle; }
+  }
+}
+
+.table-tools {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-border);
+  background: #fff;
+}
+
+.table-columns {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  .table-tools-label {
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--color-text-2);
+    text-transform: uppercase;
+  }
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    color: var(--color-text-2);
+    font-size: .78rem;
+    line-height: 1;
+    background: #fff;
+  }
+}
+
+.sortable-th {
+  padding: 0 !important;
+
+  .th-sort-btn {
+    width: 100%;
+    min-height: 36px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 14px;
+    font: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+    text-align: left;
+
+    mat-icon {
+      width: 15px;
+      height: 15px;
+      font-size: 15px;
+      color: var(--color-text-3);
+    }
+  }
+}
+
+// ── BADGES ───────────────────────────────────────────
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 600;
+
+  &.green  { background: var(--color-green-lt);  color: var(--color-green); }
+  &.red    { background: var(--color-red-lt);    color: var(--color-red); }
+  &.amber  { background: var(--color-amber-lt);  color: var(--color-amber); }
+  &.blue   { background: var(--color-blue-lt);   color: var(--color-blue); }
+  &.gray   { background: #f3f4f6;                color: #4b5563; }
+}
+
+// ── MODALS ───────────────────────────────────────────
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.45);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000; padding: 16px;
+}
+
+.modal {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  width: 100%; max-width: 500px;
+  box-shadow: var(--shadow-md);
+  display: flex; flex-direction: column;
+  max-height: 90vh;
+
+  &.modal-sm  { max-width: 380px; }
+  &.modal-lg  { max-width: 620px; }
+  &.modal-xl  { max-width: 800px; }
+
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--color-border);
+    h3 { font-size: .95rem; font-weight: 600; margin: 0; }
+  }
+
+  .modal-body {
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+
+  .modal-footer {
+    padding: 12px 20px 16px;
+    border-top: 1px solid var(--color-border);
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+}
+
+// ── FORM HELPERS ─────────────────────────────────────
+.form-row   { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.full-width { width: 100%; }
+
+// ── EMPTY STATE ──────────────────────────────────────
+.empty-state {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 48px 24px; color: var(--color-text-3); gap: 10px;
+  mat-icon { font-size: 52px; width: 52px; height: 52px; }
+  p { font-size: .9rem; margin: 0; }
+}
+
+// ── ERROR BANNER ─────────────────────────────────────
+.error-banner {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--color-red-lt); color: var(--color-red);
+  padding: 8px 16px; font-size: .85rem;
+  border-bottom: 1px solid #fecaca;
+  button { margin-left: auto; }
+}
+
+// ── SNACKBARS ────────────────────────────────────────
 .snack-error {
-  --mdc-snackbar-container-color: #d32f2f !important;
+  --mdc-snackbar-container-color: #dc2626 !important;
   --mdc-snackbar-supporting-text-color: white !important;
-  --mat-snack-bar-button-color: white !important;
-  border-radius: 8px !important;
-  font-weight: 500;
+}
+.snack-success {
+  --mdc-snackbar-container-color: #16a34a !important;
+  --mdc-snackbar-supporting-text-color: white !important;
 }
 
-// Snackbar de éxito
-.snack-success {
-  --mdc-snackbar-container-color: #2e7d32 !important;
-  --mdc-snackbar-supporting-text-color: white !important;
-  --mat-snack-bar-button-color: white !important;
-  border-radius: 8px !important;
-  font-weight: 500;
-}
+// ── SCROLLBAR ────────────────────────────────────────
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }

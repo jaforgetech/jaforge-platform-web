@@ -1,0 +1,161 @@
+<div class="login-container">
+  <div class="login-wrapper">
+
+    <div class="brand">
+      <span class="brand-icon">⚡</span>
+      <h1>VendeApp</h1>
+      <p>Crea tu cuenta gratis</p>
+    </div>
+
+    <!-- PASO INDICATOR -->
+    <div class="pasos">
+      <div class="paso-item" [class.activo]="paso >= 1" [class.completado]="paso > 1">
+        <div class="paso-num">
+          <mat-icon *ngIf="paso > 1">check</mat-icon>
+          <span *ngIf="paso <= 1">1</span>
+        </div>
+        <span>Tu empresa</span>
+      </div>
+      <div class="paso-linea" [class.activo]="paso > 1"></div>
+      <div class="paso-item" [class.activo]="paso >= 2">
+        <div class="paso-num">2</div>
+        <span>Tu cuenta</span>
+      </div>
+    </div>
+
+    <mat-card class="login-card">
+
+      <!-- ERROR -->
+      <div class="error-banner" *ngIf="error">
+        <mat-icon>error_outline</mat-icon> {{ error }}
+      </div>
+
+      <form [formGroup]="form">
+
+        <!-- ── PASO 1: EMPRESA ── -->
+        <div *ngIf="paso === 1">
+          <mat-card-header>
+            <mat-card-title>Datos de tu empresa</mat-card-title>
+            <mat-card-subtitle>Esto aparecerá en tus reportes y tickets</mat-card-subtitle>
+          </mat-card-header>
+
+          <mat-card-content>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Nombre de la empresa *</mat-label>
+              <mat-icon matPrefix>store</mat-icon>
+              <input matInput formControlName="nombreEmpresa"
+                     placeholder="Ej. Farmacia San José" />
+              <mat-error *ngIf="form.controls.nombreEmpresa.hasError('required')">
+                El nombre es requerido
+              </mat-error>
+              <mat-error *ngIf="form.controls.nombreEmpresa.hasError('minlength')">
+                Mínimo 3 caracteres
+              </mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Tipo de negocio *</mat-label>
+              <mat-icon matPrefix>category</mat-icon>
+              <mat-select formControlName="tipoNegocio">
+                <mat-option *ngFor="let t of tiposNegocio" [value]="t.value">
+                  {{ t.label }}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Moneda *</mat-label>
+              <mat-icon matPrefix>payments</mat-icon>
+              <mat-select formControlName="monedaSimbolo">
+                <mat-option *ngFor="let m of monedas" [value]="m.value">
+                  {{ m.label }}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <button mat-raised-button color="primary" type="button"
+                    class="submit-btn" (click)="siguientePaso()">
+              Siguiente <mat-icon>arrow_forward</mat-icon>
+            </button>
+          </mat-card-content>
+        </div>
+
+        <!-- ── PASO 2: CUENTA ADMIN ── -->
+        <div *ngIf="paso === 2">
+          <mat-card-header>
+            <mat-card-title>Crea tu cuenta de administrador</mat-card-title>
+            <mat-card-subtitle>Con estos datos iniciarás sesión</mat-card-subtitle>
+          </mat-card-header>
+
+          <mat-card-content>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Tu nombre *</mat-label>
+              <mat-icon matPrefix>person</mat-icon>
+              <input matInput formControlName="nombreAdmin"
+                     placeholder="Ej. Juan García" />
+              <mat-error *ngIf="form.controls.nombreAdmin.hasError('required')">
+                El nombre es requerido
+              </mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Correo electrónico *</mat-label>
+              <mat-icon matPrefix>email</mat-icon>
+              <input matInput type="email" formControlName="email"
+                     placeholder="juan@empresa.gt" autocomplete="email" />
+              <mat-error *ngIf="form.controls.email.hasError('required')">
+                El correo es requerido
+              </mat-error>
+              <mat-error *ngIf="form.controls.email.hasError('email')">
+                Correo no válido
+              </mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Contraseña *</mat-label>
+              <mat-icon matPrefix>lock</mat-icon>
+              <input matInput [type]="hidePassword ? 'password' : 'text'"
+                     formControlName="password" autocomplete="new-password" />
+              <button mat-icon-button matSuffix type="button"
+                      (click)="hidePassword = !hidePassword">
+                <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+              <mat-hint>Mínimo 8 caracteres</mat-hint>
+              <mat-error *ngIf="form.controls.password.hasError('required')">
+                La contraseña es requerida
+              </mat-error>
+              <mat-error *ngIf="form.controls.password.hasError('minlength')">
+                Mínimo 8 caracteres
+              </mat-error>
+            </mat-form-field>
+
+            <div style="display:flex;gap:10px">
+              <button mat-stroked-button type="button"
+                      style="flex:1" (click)="paso = 1">
+                <mat-icon>arrow_back</mat-icon> Atrás
+              </button>
+              <button mat-raised-button color="primary" type="button"
+                      class="submit-btn" style="flex:2"
+                      [disabled]="loading" (click)="onSubmit()">
+                <mat-spinner diameter="22" *ngIf="loading"></mat-spinner>
+                <mat-icon *ngIf="!loading">rocket_launch</mat-icon>
+                <span>{{ loading ? 'Creando cuenta...' : 'Crear cuenta' }}</span>
+              </button>
+            </div>
+          </mat-card-content>
+        </div>
+
+      </form>
+
+      <mat-divider style="margin:12px 0"></mat-divider>
+      <mat-card-actions style="justify-content:center;display:flex">
+        <a routerLink="/auth/login" style="color:var(--color-primary);font-size:.875rem;text-decoration:none">
+          <mat-icon style="font-size:16px;vertical-align:middle">login</mat-icon>
+          ¿Ya tienes cuenta? Inicia sesión
+        </a>
+      </mat-card-actions>
+
+    </mat-card>
+
+  </div>
+</div>

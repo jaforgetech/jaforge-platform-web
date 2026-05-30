@@ -1,0 +1,386 @@
+:host { display: block; }
+
+.rep-layout {
+  min-height: 100vh;
+  background: #fafafa;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Inter', sans-serif;
+}
+
+.rep-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  height: 56px;
+  background: white;
+  border-bottom: 1px solid #eee;
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    a { color: #333; }
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #111;
+    }
+  }
+}
+
+.filtros-panel {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  background: white;
+  border-bottom: 1px solid #eee;
+  flex-wrap: wrap;
+}
+
+.periodos {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.periodo-btn {
+  padding: 4px 12px;
+  border-radius: 4px;
+  border: 1px solid #e0e0e0;
+  background: white;
+  cursor: pointer;
+  font-size: 0.82rem;
+  transition: all 0.15s;
+  &:hover { background: #f5f5f5; border-color: #bbb; }
+}
+
+.fechas-custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.date-input {
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  color: #333;
+  outline: none;
+  &:focus { border-color: #1565c0; }
+}
+
+.date-sep { color: #bbb; font-size: 0.9rem; }
+
+.center-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px;
+}
+
+.error-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff5f5;
+  color: #c62828;
+  padding: 10px 20px;
+  font-size: 0.85rem;
+}
+
+.rep-content {
+  flex: 1;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// KPIs
+.kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+
+  @media (max-width: 900px) { grid-template-columns: repeat(2, 1fr); }
+}
+
+.kpi {
+  background: white;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+
+  &.destacado { border-left: 3px solid #111; }
+
+  .kpi-label { font-size: 0.75rem; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .kpi-value {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #111;
+    &.primary { color: #1565c0; }
+    &.positive { color: #2e7d32; }
+    &.negative { color: #c62828; }
+  }
+  .kpi-sub { font-size: 0.75rem; color: #aaa; margin-top: 4px; }
+}
+
+// Tabs
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 2px solid #eee;
+}
+
+.tab-btn {
+  padding: 8px 16px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #888;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.15s;
+
+  &.active { color: #111; border-bottom-color: #111; font-weight: 600; }
+  &:hover:not(.active) { color: #555; }
+}
+
+// Cards
+.card {
+  background: white;
+  border-radius: 8px;
+  padding: 18px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+
+  &.full { width: 100%; }
+
+  .card-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 14px;
+  }
+}
+
+.dos-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  @media (max-width: 700px) { grid-template-columns: 1fr; }
+}
+
+// Desglose financiero
+.fin-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 0.875rem;
+  border-bottom: 1px solid #f5f5f5;
+  color: #333;
+
+  &.neg { color: #c62828; }
+  &.result { font-weight: 600; border-top: 1px solid #e0e0e0; border-bottom: none; margin-top: 4px; }
+  &.final strong { font-size: 1rem; }
+  .positive { color: #2e7d32; }
+  .negative { color: #c62828; }
+}
+
+// Barras categorías
+.cat-bar-item {
+  margin-bottom: 10px;
+  .cat-bar-header { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+  .cat-nombre { font-weight: 500; color: #333; }
+  .cat-total { color: #555; }
+  .cat-bar-track { height: 6px; background: #f0f0f0; border-radius: 3px; overflow: hidden; }
+  .cat-bar-fill { height: 100%; background: #1565c0; border-radius: 3px; transition: width 0.3s; }
+  .cat-pct { font-size: 0.75rem; color: #aaa; margin-top: 2px; }
+}
+
+// Tabla reportes
+.rep-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid #f0f0f0; }
+  thead tr { background: #f9f9f9; }
+  thead th { font-size: 0.75rem; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.4px; }
+  tbody tr:hover { background: #fafafa; }
+  tbody tr:last-child td { border-bottom: none; }
+}
+
+.td-bold { font-weight: 500; }
+.td-rank { color: #aaa; font-weight: 700; width: 32px; }
+
+.badge-pct {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  &.ok { background: #e8f5e9; color: #2e7d32; }
+  &.medio { background: #fff8e1; color: #f57f17; }
+  &.bajo { background: #ffebee; color: #c62828; }
+}
+
+.mini-bar {
+  height: 6px;
+  background: #f0f0f0;
+  border-radius: 3px;
+  overflow: hidden;
+  max-width: 120px;
+  .mini-fill { height: 100%; background: #1565c0; border-radius: 3px; }
+}
+
+// Métodos de pago
+.metodo-item {
+  margin-bottom: 14px;
+  .metodo-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .metodo-info { display: flex; align-items: center; gap: 6px; mat-icon { font-size: 18px; color: #555; } }
+  .metodo-nombre { font-size: 0.9rem; font-weight: 500; text-transform: capitalize; }
+  .metodo-valores { display: flex; gap: 12px; align-items: baseline; }
+  .metodo-total { font-weight: 700; font-size: 0.95rem; }
+  .metodo-pct { font-size: 0.78rem; color: #888; }
+  .metodo-bar { height: 8px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+  .metodo-fill { height: 100%; background: #1565c0; border-radius: 4px; transition: width 0.3s; }
+}
+
+.vista-content { display: flex; flex-direction: column; gap: 12px; }
+.empty-mini { text-align: center; padding: 24px; color: #bbb; font-size: 0.85rem; }
+
+.turnos-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 800px) { grid-template-columns: 1fr; }
+}
+
+.kpi.compact {
+  padding: 12px 14px;
+}
+
+.turnos-table {
+  min-width: 1100px;
+}
+
+.badge-diff,
+.badge-estado {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.badge-diff {
+  &.positive { background: #e8f5e9; color: #2e7d32; }
+  &.negative { background: #ffebee; color: #c62828; }
+}
+
+.badge-estado {
+  background: #e8f5e9;
+  color: #2e7d32;
+  text-transform: capitalize;
+
+  &.abierto {
+    background: #fff8e1;
+    color: #f57f17;
+  }
+}
+
+.td-notas {
+  max-width: 220px;
+  color: #666;
+}
+
+.header-actions,
+.column-panel,
+.metodo-sort-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.column-panel {
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  background: #fff;
+  color: #555;
+  font-size: .82rem;
+
+  > span {
+    color: #111;
+    font-weight: 700;
+  }
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
+
+.sort-select {
+  min-height: 30px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: white;
+}
+
+.sort-dir-btn,
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.excel-lock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff8e1;
+  color: #92400e;
+  font-size: .86rem;
+}
+
+.metodo-sort-head {
+  margin-bottom: 12px;
+  color: #555;
+}

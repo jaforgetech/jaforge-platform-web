@@ -1,0 +1,80 @@
+<aside class="sidebar" [class.collapsed]="collapsed()">
+
+  <!-- Logo -->
+  <div class="sidebar-logo">
+    <div class="logo-icon">
+      <mat-icon>point_of_sale</mat-icon>
+    </div>
+    <span class="logo-text" *ngIf="!collapsed()">VendeApp</span>
+    <button class="collapse-btn" (click)="toggle()" type="button">
+      <mat-icon>{{ collapsed() ? 'chevron_right' : 'chevron_left' }}</mat-icon>
+    </button>
+  </div>
+
+  <!-- Nav -->
+  <nav class="sidebar-nav">
+    <ng-container *ngFor="let item of visibleItems">
+      <a class="nav-item"
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        [matTooltip]="collapsed() ? item.label : ''"
+        matTooltipPosition="right">
+        <mat-icon class="nav-icon">{{ item.icon }}</mat-icon>
+        <span class="nav-label" *ngIf="!collapsed()">{{ item.label }}</span>
+        <span class="nav-badge"
+              *ngIf="item.route === '/traslados' && trasladosPendientes() > 0">
+          {{ trasladosPendientes() > 99 ? '99+' : trasladosPendientes() }}
+        </span>
+        <span class="nav-badge"
+              *ngIf="item.route === '/pedidos-online' && pedidosPendientes() > 0">
+          {{ pedidosPendientes() > 99 ? '99+' : pedidosPendientes() }}
+        </span>
+      </a>
+      <div class="nav-divider" *ngIf="item.dividerAfter && !collapsed()"></div>
+    </ng-container>
+  </nav>
+
+  <!-- Sucursal fija (sin switcher) -->
+  <div class="sucursal-fija" *ngIf="sucursalService.sucursalFija() && !collapsed()">
+    <mat-icon>storefront</mat-icon>
+    <span>{{ sucursalService.sucursalActiva()?.nombre }}</span>
+  </div>
+
+  <!-- Sucursal Switcher -->
+  <div class="sucursal-switcher" *ngIf="mostrarSwitcher && !collapsed()">
+    <button class="switcher-btn" type="button" (click)="switcherAbierto.update(v => !v)">
+      <mat-icon>store</mat-icon>
+      <span class="switcher-label">{{ sucursalService.label() }}</span>
+      <mat-icon class="switcher-arrow">{{ switcherAbierto() ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </button>
+    <div class="switcher-dropdown" *ngIf="switcherAbierto()">
+      <button type="button"
+        class="switcher-option"
+        *ngFor="let s of sucursalService.sucursales()"
+        [class.active]="sucursalService.sucursalActiva()?.id === s.id"
+        (click)="seleccionarSucursal(s)">
+        <mat-icon>{{ s.esCentroDistribucion ? 'warehouse' : 'storefront' }}</mat-icon>
+        <div class="option-info">
+          <span class="option-nombre">{{ s.nombre }}</span>
+          <span class="option-badge" *ngIf="s.esCentroDistribucion">CDD</span>
+          <span class="option-badge principal" *ngIf="s.esPrincipal && !s.esCentroDistribucion">Principal</span>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- User -->
+  <div class="sidebar-user">
+    <div class="user-avatar">{{ (auth.currentUser()?.nombre ?? 'U').charAt(0).toUpperCase() }}</div>
+    <div class="user-info" *ngIf="!collapsed()">
+      <div class="user-name">{{ auth.currentUser()?.nombre }}</div>
+      <div class="user-role">{{ auth.currentTenant()?.nombre }}</div>
+    </div>
+    <button class="logout-btn" (click)="auth.logout()" type="button"
+      [matTooltip]="'Cerrar sesión'" matTooltipPosition="right"
+      *ngIf="!collapsed()">
+      <mat-icon>logout</mat-icon>
+    </button>
+  </div>
+
+</aside>

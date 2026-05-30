@@ -1,0 +1,276 @@
+<div class="prod-layout">
+
+  <div class="prod-header">
+    <div class="header-left">
+      <a routerLink="/dashboard" mat-icon-button><mat-icon>arrow_back</mat-icon></a>
+      <span class="header-title"><mat-icon>inventory</mat-icon> Productos</span>
+    </div>
+    <button mat-raised-button color="primary" type="button"
+      [disabled]="productosLimitAlcanzado" (click)="abrirCrear()">
+      <mat-icon>add</mat-icon> Nuevo
+    </button>
+  </div>
+
+  <div class="filtros">
+    <mat-form-field appearance="outline" class="search-field">
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput [(ngModel)]="busqueda" (ngModelChange)="onBusqueda()" placeholder="Buscar por nombre, SKU, marca..." />
+      <button mat-icon-button matSuffix type="button" *ngIf="busqueda" (click)="clearBusqueda()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </mat-form-field>
+    <div class="stats">
+      <span>{{ total }} productos</span>
+      <span class="dot">·</span>
+      <span>{{ productos.filter(p => p.disponible).length }} activos</span>
+      <span class="dot">·</span>
+      <span>{{ productos.filter(p => p.inventarioId).length }} con stock</span>
+    </div>
+  </div>
+
+  <div class="error-banner" *ngIf="error">
+    <mat-icon>error</mat-icon> {{ error }}
+    <button mat-icon-button type="button" (click)="error = ''"><mat-icon>close</mat-icon></button>
+  </div>
+
+  <div class="error-banner" *ngIf="!error && productosLimitAlcanzado">
+    <mat-icon>warning</mat-icon> Tu plan ya alcanzo el limite de productos. Actualiza tu plan para agregar mas.
+  </div>
+
+  <div class="center-state" *ngIf="loading"><mat-spinner diameter="48"></mat-spinner></div>
+
+  <div class="tabla-wrapper" *ngIf="!loading">
+    <div class="empty-state" *ngIf="productosFiltrados.length === 0">
+      <mat-icon>inventory</mat-icon>
+      <p>Sin productos</p>
+      <button mat-raised-button color="primary" type="button"
+        [disabled]="productosLimitAlcanzado" (click)="abrirCrear()">Agregar producto</button>
+    </div>
+
+    <div class="table-tools" *ngIf="productosFiltrados.length > 0">
+      <div class="table-columns">
+        <span class="table-tools-label">Columnas</span>
+        <label *ngFor="let c of productoTable.columns"
+          [hidden]="(c.key === 'costo' || c.key === 'margen') && !puedeVerFinanzas">
+          <input type="checkbox" [checked]="productoTable.isVisible(c.key)" (change)="productoTable.toggle(c.key)" />
+          {{ c.label }}
+        </label>
+      </div>
+    </div>
+
+    <table class="prod-table" *ngIf="productosFiltrados.length > 0">
+      <thead>
+        <tr>
+          <th class="sortable-th" *ngIf="productoTable.isVisible('sku')"><button class="th-sort-btn" type="button" (click)="productoTable.sortBy('sku')">SKU <mat-icon>{{ productoTable.sortIcon('sku') }}</mat-icon></button></th>
+          <th class="sortable-th" *ngIf="productoTable.isVisible('nombre')"><button class="th-sort-btn" type="button" (click)="productoTable.sortBy('nombre')">Nombre <mat-icon>{{ productoTable.sortIcon('nombre') }}</mat-icon></button></th>
+          <th class="sortable-th" *ngIf="productoTable.isVisible('marca')"><button class="th-sort-btn" type="button" (click)="productoTable.sortBy('marca')">Marca <mat-icon>{{ productoTable.sortIcon('marca') }}</mat-icon></button></th>
+          <th class="sortable-th" *ngIf="productoTable.isVisible('categoria')"><button class="th-sort-btn" type="button" (click)="productoTable.sortBy('categoria')">Categoria <mat-icon>{{ productoTable.sortIcon('categoria') }}</mat-icon></button></th>
+          <th class="sortable-th" *ngIf="productoTable.isVisible('precio')"><button class="th-sort-btn" type="button" (click)="productoTable.sortBy('precio')">Precio <mat-icon>{{ productoTable.sortIcon('precio') }}</mat-icon></button></th>
+          <th class="sortable-th" *ngIf="puedeVerFinanzas && productoTable.isVisible('costo')"><button class="th-sort-btn" type="button" (click)="productoTable.sortBy('costo')">Costo <mat-icon>{{ productoTable.sortIcon('costo') }}</mat-icon></button></th>
+          <th class="sortable-th" *ngIf="puedeVerFinanzas && productoTable.isVisible('margen')"><button class="th-sort-btn" type="button" (click)="productoTable.sortBy('margen')">Margen <mat-icon>{{ productoTable.sortIcon('margen') }}</mat-icon></button></th>
+          <th class="sortable-th" *ngIf="productoTable.isVisible('unidadMedida')"><button class="th-sort-btn" type="button" (click)="productoTable.sortBy('unidadMedida')">Unidad <mat-icon>{{ productoTable.sortIcon('unidadMedida') }}</mat-icon></button></th>
+          <th class="sortable-th" *ngIf="productoTable.isVisible('inventarioId')"><button class="th-sort-btn" type="button" (click)="productoTable.sortBy('inventarioId')">Stock <mat-icon>{{ productoTable.sortIcon('inventarioId') }}</mat-icon></button></th>
+          <th class="sortable-th" *ngIf="productoTable.isVisible('disponible')"><button class="th-sort-btn" type="button" (click)="productoTable.sortBy('disponible')">Estado <mat-icon>{{ productoTable.sortIcon('disponible') }}</mat-icon></button></th>
+          <th class="sortable-th" *ngIf="productoTable.isVisible('createdAt')"><button class="th-sort-btn" type="button" (click)="productoTable.sortBy('createdAt')">Creado <mat-icon>{{ productoTable.sortIcon('createdAt') }}</mat-icon></button></th>
+          <th class="sortable-th" *ngIf="productoTable.isVisible('updatedAt')"><button class="th-sort-btn" type="button" (click)="productoTable.sortBy('updatedAt')">Modificado <mat-icon>{{ productoTable.sortIcon('updatedAt') }}</mat-icon></button></th>
+          <th *ngIf="productoTable.isVisible('acciones')">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of productosFiltrados" [class.no-disponible]="!p.disponible">
+          <td class="td-sku" *ngIf="productoTable.isVisible('sku')">{{ p.sku || '-' }}</td>
+          <td class="td-nombre" *ngIf="productoTable.isVisible('nombre')">
+            {{ p.nombre }}
+            <span class="badge-mini" *ngIf="p.controlLote">Lote</span>
+            <span class="badge-mini" *ngIf="p.controlSerie">Serie</span>
+          </td>
+          <td *ngIf="productoTable.isVisible('marca')">{{ p.marca || '-' }}</td>
+          <td *ngIf="productoTable.isVisible('categoria')">{{ p.categoria }}</td>
+          <td *ngIf="productoTable.isVisible('precio')">Q {{ p.precio.toFixed(2) }}</td>
+          <td *ngIf="puedeVerFinanzas && productoTable.isVisible('costo')">Q {{ p.costo.toFixed(2) }}</td>
+          <td *ngIf="puedeVerFinanzas && productoTable.isVisible('margen')">
+            <span class="badge-margen" [class]="margenClass(p.margen)">
+              {{ p.margen.toFixed(1) }}%
+            </span>
+          </td>
+          <td *ngIf="productoTable.isVisible('unidadMedida')">{{ p.unidadMedida }}</td>
+          <td *ngIf="productoTable.isVisible('inventarioId')">
+            <span class="inv-link" [class.vinculado]="p.inventarioId" (click)="abrirVincular(p)">
+              <mat-icon>{{ p.inventarioId ? 'link' : 'link_off' }}</mat-icon>
+              {{ getInventarioNombre(p.inventarioId) }}
+            </span>
+          </td>
+          <td *ngIf="productoTable.isVisible('disponible')">
+            <span class="badge-disp" [class.activo]="p.disponible">
+              {{ p.disponible ? 'Activo' : 'Inactivo' }}
+            </span>
+          </td>
+          <td *ngIf="productoTable.isVisible('createdAt')">{{ p.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td *ngIf="productoTable.isVisible('updatedAt')">{{ p.updatedAt ? (p.updatedAt | date:'dd/MM/yyyy HH:mm') : '-' }}</td>
+          <td class="td-acciones" *ngIf="productoTable.isVisible('acciones')">
+            <button mat-icon-button type="button" title="Vincular stock" (click)="abrirVincular(p)">
+              <mat-icon>inventory_2</mat-icon>
+            </button>
+            <button mat-icon-button type="button" title="Editar" (click)="abrirEditar(p)">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button type="button" color="warn" title="Eliminar" (click)="eliminar(p)" *ngIf="puedeVerFinanzas">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- PAGINACIÓN -->
+  <div class="pagination" *ngIf="!loading && totalPaginas > 1">
+    <button mat-icon-button [disabled]="pagina === 1" (click)="irPagina(pagina - 1)">
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <span class="pag-info">Página {{ pagina }} de {{ totalPaginas }}</span>
+    <button mat-icon-button [disabled]="pagina === totalPaginas" (click)="irPagina(pagina + 1)">
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+  </div>
+
+  <!-- MODAL FORM -->
+  <div class="modal-overlay" *ngIf="modal === 'form'" (click)="cerrarModal()">
+    <div class="modal modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ editando ? 'Editar Producto' : 'Nuevo Producto' }}</h3>
+        <button mat-icon-button type="button" (click)="cerrarModal()"><mat-icon>close</mat-icon></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <mat-form-field appearance="outline" *ngIf="puedeVerFinanzas">
+            <mat-label>SKU</mat-label>
+            <input matInput [(ngModel)]="form.sku" placeholder="Ej. MED-001" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Marca</mat-label>
+            <input matInput [(ngModel)]="form.marca" placeholder="Ej. Bayer" />
+          </mat-form-field>
+        </div>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Nombre *</mat-label>
+          <input matInput [(ngModel)]="form.nombre" placeholder="Ej. Paracetamol 500mg" />
+        </mat-form-field>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Categoría *</mat-label>
+            <mat-select [(ngModel)]="form.categoria">
+              <mat-option *ngFor="let c of categorias" [value]="c.nombre">{{ c.nombre }}</mat-option>
+            </mat-select>
+            <mat-hint *ngIf="categorias.length === 0">Créala primero en Configuración</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Unidad de medida</mat-label>
+            <mat-select [(ngModel)]="form.unidadMedida">
+              <mat-option value="unidad">Unidad</mat-option>
+              <mat-option value="caja">Caja</mat-option>
+              <mat-option value="blister">Blister</mat-option>
+              <mat-option value="frasco">Frasco</mat-option>
+              <mat-option value="sobre">Sobre</mat-option>
+              <mat-option value="litro">Litro</mat-option>
+              <mat-option value="kg">Kilogramo</mat-option>
+              <mat-option value="gramo">Gramo</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Precio (Q) *</mat-label>
+            <input matInput type="number" [(ngModel)]="form.precio" min="0" step="0.01" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" *ngIf="puedeVerFinanzas">
+            <mat-label>Costo (Q) *</mat-label>
+            <input matInput type="number" [(ngModel)]="form.costo" min="0" step="0.01" />
+          </mat-form-field>
+        </div>
+
+        <div class="margen-preview" *ngIf="puedeVerFinanzas && form.precio > 0">
+          Margen: <strong>{{ ((form.precio - form.costo) / form.precio * 100).toFixed(1) }}%</strong>
+          · Utilidad: <strong>Q {{ (form.precio - form.costo).toFixed(2) }}</strong>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Peso (g)</mat-label>
+            <input matInput type="number" [(ngModel)]="form.peso" min="0" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Volumen (ml)</mat-label>
+            <input matInput type="number" [(ngModel)]="form.volumen" min="0" />
+          </mat-form-field>
+        </div>
+
+        <div class="checks-row">
+          <mat-checkbox [(ngModel)]="form.controlLote">Control por lote</mat-checkbox>
+          <mat-checkbox [(ngModel)]="form.controlSerie">Control por serie</mat-checkbox>
+          <mat-checkbox [(ngModel)]="form.disponible" *ngIf="editando">Disponible en caja</mat-checkbox>
+        </div>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Descripción (opcional)</mat-label>
+          <textarea matInput [(ngModel)]="form.descripcion" rows="3"
+                    placeholder="Describe el producto: ingredientes, uso, presentación..."></textarea>
+        </mat-form-field>
+
+        <div class="imagen-section">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>URL de imagen (opcional)</mat-label>
+            <input matInput [(ngModel)]="form.imagenUrl" placeholder="https://ejemplo.com/imagen.jpg" />
+            <mat-hint>Pega la URL pública de la imagen del producto</mat-hint>
+          </mat-form-field>
+          <div class="imagen-preview" *ngIf="form.imagenUrl">
+            <img [src]="form.imagenUrl" alt="Vista previa" (error)="form.imagenUrl = null" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button mat-stroked-button type="button" (click)="cerrarModal()">Cancelar</button>
+        <button mat-raised-button color="primary" type="button"
+          [disabled]="!form.nombre.trim()" (click)="guardar()">
+          <mat-icon>save</mat-icon> {{ editando ? 'Guardar' : 'Crear' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL VINCULAR -->
+  <div class="modal-overlay" *ngIf="modal === 'vincular'" (click)="cerrarModal()">
+    <div class="modal modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Vincular a Inventario</h3>
+        <button mat-icon-button type="button" (click)="cerrarModal()"><mat-icon>close</mat-icon></button>
+      </div>
+      <div class="modal-body">
+        <div class="vincular-info">
+          <mat-icon>inventory</mat-icon>
+          <strong>{{ vinculando?.nombre }}</strong>
+        </div>
+        <p class="vincular-desc">Al vender este producto, se rebajará el stock del item vinculado.</p>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Item de inventario</mat-label>
+          <mat-select [(ngModel)]="inventarioIdSeleccionado">
+            <mat-option [value]="null">— Sin vínculo —</mat-option>
+            <mat-option *ngFor="let i of inventarioItems" [value]="i.id">
+              {{ i.nombre }} ({{ i.stock }} {{ i.unidad }})
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="modal-footer">
+        <button mat-stroked-button type="button" (click)="cerrarModal()">Cancelar</button>
+        <button mat-raised-button color="primary" type="button" (click)="guardarVinculo()">
+          <mat-icon>link</mat-icon> Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

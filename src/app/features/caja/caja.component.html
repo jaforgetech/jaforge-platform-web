@@ -1,9 +1,57 @@
 <div class="caja-layout">
 
+  <!-- MODAL ANULACIÓN -->
+  <div class="modal-overlay" *ngIf="modalAnular && ordenAAnular" (click)="cerrarModalAnular()">
+    <div class="modal-anular" (click)="$event.stopPropagation()">
+      <div class="modal-anular-header">
+        <div>
+          <h3>Anular orden #{{ ordenAAnular.numeroOrden }}</h3>
+          <span class="modal-anular-total">{{ fmt(ordenAAnular.total) }}</span>
+        </div>
+        <button mat-icon-button type="button" (click)="cerrarModalAnular()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <div class="modal-anular-body">
+        <div class="modal-anular-warning">
+          <mat-icon>warning</mat-icon>
+          <span>Esta acción anulará las ventas y repondrá el inventario de los productos.</span>
+        </div>
+
+        <!-- Ítems de la orden -->
+        <div class="modal-anular-items">
+          <div class="modal-anular-item" *ngFor="let d of ordenAAnular.detalles">
+            <span class="mai-nombre">{{ d.nombre }}</span>
+            <span class="mai-qty">× {{ d.cantidad }}</span>
+            <span class="mai-sub">{{ fmt(d.subtotal) }}</span>
+          </div>
+        </div>
+
+        <!-- Motivo -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Motivo de anulación (opcional)</mat-label>
+          <input matInput [(ngModel)]="motivoAnulacion"
+                 placeholder="Ej. Error en producto, cliente rechazó la venta…" />
+        </mat-form-field>
+      </div>
+
+      <div class="modal-anular-footer">
+        <button mat-stroked-button type="button" (click)="cerrarModalAnular()">Cancelar</button>
+        <button mat-raised-button color="warn" type="button"
+                [disabled]="anulando"
+                (click)="confirmarAnulacion()">
+          <mat-icon>{{ anulando ? 'hourglass_empty' : 'undo' }}</mat-icon>
+          {{ anulando ? 'Anulando…' : 'Confirmar anulación' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- HEADER -->
   <div class="caja-header">
     <div class="header-left">
-      <a routerLink="/dashboard" mat-icon-button>
+      <a routerLink="/dashboard" mat-icon-button *ngIf="!esCajero">
         <mat-icon>arrow_back</mat-icon>
       </a>
       <span class="header-title">
@@ -17,7 +65,7 @@
     <div class="header-right">
       <button mat-stroked-button color="warn" type="button"
         *ngIf="turno && !mostrandoCierre"
-        (click)="mostrandoCierre = true">
+        (click)="abrirCierre()">
         <mat-icon>lock</mat-icon> Cerrar Turno
       </button>
     </div>
@@ -48,14 +96,20 @@
       </mat-card-header>
       <mat-card-content>
         <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Nombre del cajero</mat-label>
+          <mat-label>Cajero</mat-label>
           <mat-icon matPrefix>person</mat-icon>
-          <input matInput [(ngModel)]="cajeroNombre" placeholder="Ej. María García" />
+          <mat-select [(ngModel)]="cajeroNombre" [disabled]="esCajero">
+            <mat-option *ngFor="let c of cajeros" [value]="c.nombre">{{ c.nombre }}</mat-option>
+          </mat-select>
+          <mat-hint *ngIf="cajeros.length === 0">Crea cajeros en Configuración</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Nombre de caja</mat-label>
+          <mat-label>Caja</mat-label>
           <mat-icon matPrefix>point_of_sale</mat-icon>
-          <input matInput [(ngModel)]="nombreCaja" />
+          <mat-select [(ngModel)]="nombreCaja" [disabled]="cajaFijadaPorLoginPin">
+            <mat-option *ngFor="let c of cajas" [value]="c.nombre">{{ c.nombre }}</mat-option>
+          </mat-select>
+          <mat-hint *ngIf="cajas.length === 0">Crea cajas en Configuración</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Efectivo inicial</mat-label>
@@ -67,7 +121,7 @@
       <mat-card-actions>
         <button mat-raised-button color="primary" type="button"
           class="full-width btn-lg"
-          [disabled]="!cajeroNombre.trim()"
+          [disabled]="!cajeroNombre || !nombreCaja"
           (click)="abrirTurno()">
           <mat-icon>play_arrow</mat-icon> Abrir Turno
         </button>
@@ -159,10 +213,16 @@
       <div class="productos-grid">
         <button type="button"
           class="producto-btn"
+          [class.sin-stock]="!puedeAgregarProducto(p)"
+          [disabled]="!puedeAgregarProducto(p)"
           *ngFor="let p of productosFiltrados"
           (click)="agregarProducto(p)">
           <div class="prod-nombre">{{ p.nombre }}</div>
           <div class="prod-categoria">{{ p.categoria }}</div>
+          <div class="prod-stock" *ngIf="p.inventarioId">
+            <mat-icon>inventory_2</mat-icon>
+            <span>Disp. {{ stockDisponibleVenta(p) }} {{ p.unidadMedida }}</span>
+          </div>
           <div class="prod-precio">{{ fmt(p.precio) }}</div>
         </button>
         <div class="empty-productos" *ngIf="productosFiltrados.length === 0">
@@ -186,9 +246,43 @@
           (click)="cancelarOrden()">
           <mat-icon>delete_outline</mat-icon>
         </button>
+        <button mat-icon-button type="button"
+          title="Ventas del turno"
+          (click)="toggleVentasTurno()">
+          <mat-icon>{{ mostrandoVentasTurno ? 'receipt' : 'history' }}</mat-icon>
+        </button>
       </div>
 
-      <div class="orden-items">
+      <div class="ventas-turno" *ngIf="mostrandoVentasTurno">
+        <div class="ventas-turno-title">
+          <span>Ventas del turno</span>
+          <button mat-icon-button type="button" (click)="toggleVentasTurno()">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+        <div class="empty-orden compact" *ngIf="ordenesTurno.length === 0">
+          <mat-icon>receipt_long</mat-icon>
+          <p>Sin ventas cobradas</p>
+        </div>
+        <div class="venta-turno-item" *ngFor="let o of ordenesTurno">
+          <div>
+            <strong>Orden #{{ o.numeroOrden }}</strong>
+            <span>{{ o.metodoPago || 'Pago' }} · {{ o.detalles.length }} items</span>
+          </div>
+          <div class="venta-turno-right">
+            <strong>{{ fmt(o.total) }}</strong>
+            <span class="estado-orden" [class.anulada]="o.estado === 'anulada'">{{ o.estado }}</span>
+            <button mat-icon-button color="warn" type="button"
+              *ngIf="o.estado === 'cerrada'"
+              title="Anular orden"
+              (click)="anularOrden(o)">
+              <mat-icon>undo</mat-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="orden-items" *ngIf="!mostrandoVentasTurno">
         <div class="empty-orden" *ngIf="!ordenActual || ordenActual.detalles.length === 0">
           <mat-icon>add_shopping_cart</mat-icon>
           <p>Selecciona productos</p>
@@ -204,7 +298,8 @@
             </button>
             <span class="item-cantidad">{{ d.cantidad }}</span>
             <button mat-icon-button type="button"
-              (click)="agregarProducto({id: d.productoId, nombre: d.nombre, categoria: '', precio: d.precio, costo: d.costo, margenPorcentual: 0, disponible: true})">
+              [disabled]="!productoPorId(d.productoId) || !puedeAgregarProducto(productoPorId(d.productoId)!)"
+              (click)="productoPorId(d.productoId) && agregarProducto(productoPorId(d.productoId)!)"> 
               <mat-icon>add_circle_outline</mat-icon>
             </button>
           </div>
@@ -272,12 +367,27 @@
   </div>
 
   <!-- MODAL ÉXITO -->
-  <div class="exito-overlay" *ngIf="mostrandoExito" (click)="mostrandoExito = false">
+  <div class="exito-overlay" *ngIf="mostrandoExito" (click)="cerrarExito()">
     <div class="exito-modal" (click)="$event.stopPropagation()">
       <div class="exito-icon">
   <mat-icon>check_circle</mat-icon>
 </div>
       <h2>¡Venta Registrada!</h2>
+      <div class="recibo-resumen" *ngIf="ventaExitosa.orden as recibo">
+        <div class="recibo-meta">
+          <span>Orden #{{ recibo.numeroOrden }}</span>
+          <span>{{ ventaExitosa.caja }} · {{ ventaExitosa.cajero }}</span>
+        </div>
+        <div class="recibo-items">
+          <div class="recibo-item" *ngFor="let d of recibo.detalles">
+            <div>
+              <strong>{{ d.nombre }}</strong>
+              <span>{{ d.cantidad }} x {{ fmt(d.precio) }}</span>
+            </div>
+            <strong>{{ fmt(d.subtotal) }}</strong>
+          </div>
+        </div>
+      </div>
       <div class="exito-detalle">
         <div class="exito-row">
           <span>Total cobrado</span>
@@ -293,9 +403,17 @@
           <strong class="cambio-amount">{{ fmt(ventaExitosa.cambio) }}</strong>
         </div>
       </div>
+      <div class="recibo-actions">
+        <button mat-stroked-button type="button" (click)="imprimirRecibo()">
+          <mat-icon>print</mat-icon> Imprimir
+        </button>
+        <button mat-stroked-button type="button" (click)="descargarRecibo()">
+          <mat-icon>download</mat-icon> Descargar
+        </button>
+      </div>
       <button mat-raised-button color="primary" type="button"
         class="full-width btn-lg"
-        (click)="mostrandoExito = false">
+        (click)="cerrarExito()">
         <mat-icon>add_shopping_cart</mat-icon> Nueva Venta
       </button>
     </div>

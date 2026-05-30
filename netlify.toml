@@ -1,0 +1,9 @@
+[build]
+  command   = "npm run build -- --configuration production"
+  publish   = "dist/vendeapp-web/browser"
+
+# SPA fallback — Angular router necesita esto para que /ruta no dé 404 al refrescar
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200

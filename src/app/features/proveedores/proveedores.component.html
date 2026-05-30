@@ -1,0 +1,135 @@
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-icon"><mat-icon>local_shipping</mat-icon></div>
+    <div><h1>Proveedores</h1><div class="page-sub">{{ total }} registrados</div></div>
+  </div>
+  <div class="page-header-actions">
+    <button mat-raised-button color="primary" type="button" (click)="abrirCrear()">
+      <mat-icon>add</mat-icon> Nuevo proveedor
+    </button>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <mat-form-field appearance="outline" style="width:100%">
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput [(ngModel)]="busqueda" placeholder="Buscar por nombre, contacto o email..." />
+    <button mat-icon-button matSuffix type="button" *ngIf="busqueda" (click)="busqueda=''">
+      <mat-icon>close</mat-icon>
+    </button>
+  </mat-form-field>
+</div>
+
+<div class="error-banner" *ngIf="error">
+  <mat-icon>error</mat-icon> {{ error }}
+  <button mat-icon-button type="button" (click)="error=''"><mat-icon>close</mat-icon></button>
+</div>
+
+<div style="display:flex;justify-content:center;padding:60px" *ngIf="loading">
+  <mat-spinner diameter="40"></mat-spinner>
+</div>
+
+<div class="card" *ngIf="!loading">
+  <div class="empty-state" *ngIf="filtrados.length === 0">
+    <mat-icon>local_shipping</mat-icon>
+    <p>Sin proveedores registrados</p>
+    <button mat-raised-button color="primary" type="button" (click)="abrirCrear()">Agregar proveedor</button>
+  </div>
+
+  <div class="table-tools" *ngIf="filtrados.length > 0">
+    <div class="table-columns">
+      <span class="table-tools-label">Columnas</span>
+      <label *ngFor="let c of proveedorTable.columns">
+        <input type="checkbox" [checked]="proveedorTable.isVisible(c.key)" (change)="proveedorTable.toggle(c.key)" />
+        {{ c.label }}
+      </label>
+    </div>
+  </div>
+
+  <table class="data-table" *ngIf="filtrados.length > 0">
+    <thead>
+      <tr>
+        <th class="sortable-th" *ngIf="proveedorTable.isVisible('nombre')"><button class="th-sort-btn" type="button" (click)="proveedorTable.sortBy('nombre')">Nombre <mat-icon>{{ proveedorTable.sortIcon('nombre') }}</mat-icon></button></th>
+        <th class="sortable-th" *ngIf="proveedorTable.isVisible('contacto')"><button class="th-sort-btn" type="button" (click)="proveedorTable.sortBy('contacto')">Contacto <mat-icon>{{ proveedorTable.sortIcon('contacto') }}</mat-icon></button></th>
+        <th class="sortable-th" *ngIf="proveedorTable.isVisible('telefono')"><button class="th-sort-btn" type="button" (click)="proveedorTable.sortBy('telefono')">Telefono <mat-icon>{{ proveedorTable.sortIcon('telefono') }}</mat-icon></button></th>
+        <th class="sortable-th" *ngIf="proveedorTable.isVisible('email')"><button class="th-sort-btn" type="button" (click)="proveedorTable.sortBy('email')">Email <mat-icon>{{ proveedorTable.sortIcon('email') }}</mat-icon></button></th>
+        <th class="sortable-th" *ngIf="proveedorTable.isVisible('direccion')"><button class="th-sort-btn" type="button" (click)="proveedorTable.sortBy('direccion')">Direccion <mat-icon>{{ proveedorTable.sortIcon('direccion') }}</mat-icon></button></th>
+        <th class="sortable-th" *ngIf="proveedorTable.isVisible('createdAt')"><button class="th-sort-btn" type="button" (click)="proveedorTable.sortBy('createdAt')">Creado <mat-icon>{{ proveedorTable.sortIcon('createdAt') }}</mat-icon></button></th>
+        <th class="sortable-th" *ngIf="proveedorTable.isVisible('updatedAt')"><button class="th-sort-btn" type="button" (click)="proveedorTable.sortBy('updatedAt')">Modificado <mat-icon>{{ proveedorTable.sortIcon('updatedAt') }}</mat-icon></button></th>
+        <th *ngIf="proveedorTable.isVisible('acciones')"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let p of filtrados">
+        <td style="font-weight:500" *ngIf="proveedorTable.isVisible('nombre')">{{ p.nombre }}</td>
+        <td *ngIf="proveedorTable.isVisible('contacto')">{{ p.contacto || '-' }}</td>
+        <td *ngIf="proveedorTable.isVisible('telefono')">{{ p.telefono || '-' }}</td>
+        <td *ngIf="proveedorTable.isVisible('email')">{{ p.email || '-' }}</td>
+        <td *ngIf="proveedorTable.isVisible('direccion')">{{ p.direccion || '-' }}</td>
+        <td *ngIf="proveedorTable.isVisible('createdAt')">{{ p.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+        <td *ngIf="proveedorTable.isVisible('updatedAt')">{{ p.updatedAt ? (p.updatedAt | date:'dd/MM/yyyy HH:mm') : '-' }}</td>
+        <td style="display:flex;gap:4px" *ngIf="proveedorTable.isVisible('acciones')">
+          <button mat-icon-button type="button" (click)="abrirEditar(p)"><mat-icon>edit</mat-icon></button>
+          <button mat-icon-button type="button" color="warn" (click)="eliminar(p)"><mat-icon>delete_outline</mat-icon></button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- PAGINACIÓN -->
+<div style="display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 0" *ngIf="!loading && totalPaginas > 1">
+  <button mat-icon-button [disabled]="pagina === 1" (click)="irPagina(pagina - 1)">
+    <mat-icon>chevron_left</mat-icon>
+  </button>
+  <span style="font-size:.875rem;color:#555;min-width:130px;text-align:center">Página {{ pagina }} de {{ totalPaginas }}</span>
+  <button mat-icon-button [disabled]="pagina === totalPaginas" (click)="irPagina(pagina + 1)">
+    <mat-icon>chevron_right</mat-icon>
+  </button>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" *ngIf="modal" (click)="cerrar()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>{{ editando ? 'Editar proveedor' : 'Nuevo proveedor' }}</h3>
+      <button mat-icon-button type="button" (click)="cerrar()"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="modal-body">
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Nombre *</mat-label>
+        <input matInput [(ngModel)]="form.nombre" />
+      </mat-form-field>
+      <div class="form-row">
+        <mat-form-field appearance="outline">
+          <mat-label>Contacto</mat-label>
+          <input matInput [(ngModel)]="form.contacto" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Teléfono</mat-label>
+          <input matInput [(ngModel)]="form.telefono" />
+        </mat-form-field>
+      </div>
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Email</mat-label>
+        <input matInput type="email" [(ngModel)]="form.email" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Dirección</mat-label>
+        <input matInput [(ngModel)]="form.direccion" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Notas</mat-label>
+        <textarea matInput [(ngModel)]="form.notas" rows="2"></textarea>
+      </mat-form-field>
+      <div class="error-banner" *ngIf="error">{{ error }}</div>
+    </div>
+    <div class="modal-footer">
+      <button mat-stroked-button type="button" (click)="cerrar()">Cancelar</button>
+      <button mat-raised-button color="primary" type="button"
+        [disabled]="!form.nombre.trim()" (click)="guardar()">
+        <mat-icon>save</mat-icon> {{ editando ? 'Guardar' : 'Crear' }}
+      </button>
+    </div>
+  </div>
+</div>

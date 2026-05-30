@@ -208,10 +208,35 @@
 
   &:active { transform: scale(0.97); }
 
+  &:disabled,
+  &.ocupada {
+    opacity: 0.62;
+    cursor: not-allowed;
+    background: rgba(15, 23, 42, 0.22);
+    border-color: rgba(255,255,255,0.16);
+    transform: none;
+    box-shadow: none;
+  }
+
+  &.turno-propio {
+    border-color: rgba(74, 222, 128, 0.72);
+    background: rgba(34, 197, 94, 0.18);
+  }
+
   .cajero-nombre {
     font-size: 0.95rem;
     font-weight: 600;
   }
+}
+
+.caja-estado {
+  min-height: 18px;
+  font-size: 0.74rem;
+  line-height: 1.2;
+  color: rgba(255,255,255,0.72);
+
+  &.disponible { color: #bbf7d0; }
+  &.ocupada { color: #fecaca; }
 }
 
 .cajero-avatar {

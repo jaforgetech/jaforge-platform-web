@@ -1,0 +1,272 @@
+<div class="oc-layout">
+
+  <div class="oc-header">
+    <div class="header-left">
+      <a routerLink="/dashboard" mat-icon-button><mat-icon>arrow_back</mat-icon></a>
+      <span class="header-title"><mat-icon>shopping_cart</mat-icon> Órdenes de Compra</span>
+    </div>
+    <button mat-raised-button color="primary" type="button" (click)="abrirNueva()">
+      <mat-icon>add</mat-icon> Nueva OC
+    </button>
+  </div>
+
+  <!-- Filtros estado -->
+  <div class="filtros">
+    <button type="button" class="filtro-btn" [class.active]="filtro === 'todos'" (click)="filtro = 'todos'">Todas</button>
+    <button type="button" class="filtro-btn gris" [class.active]="filtro === 'borrador'" (click)="filtro = 'borrador'">Borrador</button>
+    <button type="button" class="filtro-btn azul" [class.active]="filtro === 'confirmada'" (click)="filtro = 'confirmada'">Confirmada</button>
+    <button type="button" class="filtro-btn verde" [class.active]="filtro === 'recibida'" (click)="filtro = 'recibida'">Recibida</button>
+    <button type="button" class="filtro-btn rojo" [class.active]="filtro === 'cancelada'" (click)="filtro = 'cancelada'">Cancelada</button>
+  </div>
+
+  <div class="error-banner" *ngIf="error">
+    <mat-icon>error</mat-icon> {{ error }}
+    <button mat-icon-button type="button" (click)="error = ''"><mat-icon>close</mat-icon></button>
+  </div>
+
+  <div class="center-state" *ngIf="loading"><mat-spinner diameter="48"></mat-spinner></div>
+
+  <div class="lista-wrapper" *ngIf="!loading">
+    <div class="empty-state" *ngIf="ordenesFiltradas.length === 0">
+      <mat-icon>shopping_cart</mat-icon>
+      <p>Sin órdenes de compra</p>
+      <button mat-raised-button color="primary" type="button" (click)="abrirNueva()">Crear primera OC</button>
+    </div>
+
+    <div class="table-tools" *ngIf="ordenesFiltradas.length > 0">
+      <div class="table-columns">
+        <span class="table-tools-label">Ordenar por</span>
+        <label *ngFor="let c of ordenesTable.columns" [hidden]="c.key === 'total' && !puedeVerFinanzas">
+          <input type="radio" name="ordenes-sort" [checked]="ordenesTable.sortKey === c.key" (change)="ordenesTable.sortBy(c.key)" />
+          {{ c.label }}
+        </label>
+        <button mat-icon-button type="button" (click)="ordenesTable.sortDir = ordenesTable.sortDir === 'asc' ? 'desc' : 'asc'">
+          <mat-icon>{{ ordenesTable.sortDir === 'asc' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+        </button>
+      </div>
+    </div>
+
+    <div class="oc-card" *ngFor="let o of ordenesFiltradas" (click)="abrirDetalle(o)">
+      <div class="oc-card-left">
+        <div class="oc-numero">{{ o.numero }}</div>
+        <div class="oc-proveedor">{{ o.proveedor || 'Sin proveedor' }}</div>
+        <div class="oc-fecha" *ngIf="o.sucursalNombre">Sucursal: {{ o.sucursalNombre }}</div>
+        <div class="oc-fecha">{{ o.fecha }}</div>
+        <div class="oc-fecha">Creado: {{ o.createdAt | date:'dd/MM/yyyy HH:mm' }}</div>
+        <div class="oc-fecha" *ngIf="o.updatedAt">Modificado: {{ o.updatedAt | date:'dd/MM/yyyy HH:mm' }}</div>
+      </div>
+      <div class="oc-card-center">
+        <div class="oc-items">{{ o.detalles.length }} items</div>
+        <div class="oc-total" *ngIf="puedeVerFinanzas">Q {{ o.total.toFixed(2) }}</div>
+      </div>
+      <div class="oc-card-right">
+        <span class="badge-estado" [class]="estadoClass(o.estado)">{{ o.estado }}</span>
+        <div class="oc-acciones" (click)="$event.stopPropagation()">
+          <button mat-icon-button type="button" title="Confirmar"
+            *ngIf="o.estado === 'borrador'" (click)="confirmar(o)">
+            <mat-icon>check_circle</mat-icon>
+          </button>
+          <button mat-icon-button type="button" title="Recibir"
+            *ngIf="o.estado === 'confirmada'" (click)="abrirRecibir(o)">
+            <mat-icon>inventory</mat-icon>
+          </button>
+          <button mat-icon-button type="button" title="Cancelar" color="warn"
+            *ngIf="o.estado === 'borrador' || o.estado === 'confirmada'"
+            (click)="cancelar(o)">
+            <mat-icon>cancel</mat-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NUEVA OC -->
+  <div class="modal-overlay" *ngIf="modal === 'form'" (click)="cerrarModal()">
+    <div class="modal modal-xl" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Nueva Orden de Compra</h3>
+        <button mat-icon-button type="button" (click)="cerrarModal()"><mat-icon>close</mat-icon></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid order-meta-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>Sucursal destino</mat-label>
+            <mat-select [(ngModel)]="form.sucursalId" (ngModelChange)="onSucursalDestinoChange()">
+              <mat-option *ngFor="let s of sucursalService.sucursales()" [value]="s.id">
+                {{ s.nombre }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Proveedor</mat-label>
+            <mat-select [(ngModel)]="form.proveedor">
+              <mat-option *ngFor="let p of proveedores" [value]="p.nombre">{{ p.nombre }}</mat-option>
+            </mat-select>
+            <mat-hint *ngIf="proveedores.length === 0">Crea proveedores primero</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Fecha de entrega</mat-label>
+            <input matInput type="date" [(ngModel)]="form.fechaEntrega" />
+          </mat-form-field>
+        </div>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Notas</mat-label>
+          <input matInput [(ngModel)]="form.notas" />
+        </mat-form-field>
+
+        <!-- Agregar item -->
+        <div class="detalle-form">
+          <h4>Productos a ordenar</h4>
+          <div class="item-entry-grid" [class.no-cost]="!puedeVerFinanzas">
+            <mat-form-field appearance="outline">
+              <mat-label>Item de inventario *</mat-label>
+              <mat-select [(ngModel)]="nuevoDetalle.inventarioId" (ngModelChange)="onInventarioChange($event)">
+                <mat-option *ngFor="let i of inventarioItems" [value]="i.id">
+                  {{ i.nombre }} ({{ i.stock }} {{ i.unidad }})
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Nombre *</mat-label>
+              <input matInput [(ngModel)]="nuevoDetalle.nombre" readonly />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Cantidad *</mat-label>
+              <input matInput type="number" [(ngModel)]="nuevoDetalle.cantidad" min="1" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" *ngIf="puedeVerFinanzas">
+              <mat-label>Costo unit. (Q)</mat-label>
+              <input matInput type="number" [(ngModel)]="nuevoDetalle.costoUnitario" min="0" step="0.01" />
+            </mat-form-field>
+          </div>
+          <button mat-stroked-button class="add-detail-btn" type="button" (click)="agregarDetalle()"
+            [disabled]="!nuevoDetalle.nombre.trim() || !nuevoDetalle.inventarioId">
+            <mat-icon>add</mat-icon> Agregar
+          </button>
+          <p class="detalle-help">Al recibir la orden, el stock aumentara en la sucursal destino.</p>
+        </div>
+
+        <!-- Lista detalles -->
+        <div class="detalles-lista" [class.no-cost]="!puedeVerFinanzas" *ngIf="form.detalles.length > 0">
+          <div class="detalle-item detalle-head">
+            <span>Producto</span>
+            <span>Cant.</span>
+            <span *ngIf="puedeVerFinanzas">Costo</span>
+            <span *ngIf="puedeVerFinanzas">Subtotal</span>
+            <span></span>
+          </div>
+          <div class="detalle-item" *ngFor="let d of form.detalles; let i = index">
+            <span class="det-nombre">{{ d.nombre }}</span>
+            <span class="det-cant">{{ d.cantidad }}</span>
+            <span class="det-precio" *ngIf="puedeVerFinanzas">Q {{ d.costoUnitario.toFixed(2) }}</span>
+            <span class="det-sub" *ngIf="puedeVerFinanzas">Q {{ (d.cantidad * d.costoUnitario).toFixed(2) }}</span>
+            <button mat-icon-button type="button" color="warn" (click)="quitarDetalle(i)">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+          <div class="detalle-total" *ngIf="puedeVerFinanzas">
+            Total: <strong>Q {{ totalForm.toFixed(2) }}</strong>
+          </div>
+        </div>
+
+        <div class="error-msg" *ngIf="error">{{ error }}</div>
+      </div>
+      <div class="modal-footer">
+        <button mat-stroked-button type="button" (click)="cerrarModal()">Cancelar</button>
+        <button mat-raised-button color="primary" type="button"
+          [disabled]="form.detalles.length === 0 || !form.proveedor || sucursalRequeridaSinSeleccion" (click)="guardar()">
+          <mat-icon>save</mat-icon> Crear OC
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETALLE -->
+  <div class="modal-overlay" *ngIf="modal === 'detalle'" (click)="cerrarModal()">
+    <div class="modal modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ ordenSeleccionada?.numero }}</h3>
+        <button mat-icon-button type="button" (click)="cerrarModal()"><mat-icon>close</mat-icon></button>
+      </div>
+      <div class="modal-body" *ngIf="ordenSeleccionada">
+        <div class="detalle-info-row">
+          <span><strong>Proveedor:</strong> {{ ordenSeleccionada.proveedor || '—' }}</span>
+          <span><strong>Sucursal:</strong> {{ ordenSeleccionada.sucursalNombre || '—' }}</span>
+          <span><strong>Fecha:</strong> {{ ordenSeleccionada.fecha }}</span>
+          <span><strong>Estado:</strong>
+            <span class="badge-estado" [class]="estadoClass(ordenSeleccionada.estado)">
+              {{ ordenSeleccionada.estado }}
+            </span>
+          </span>
+        </div>
+        <table class="det-table">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Inventario</th>
+              <th>Cant.</th>
+              <th *ngIf="puedeVerFinanzas">Costo</th>
+              <th *ngIf="puedeVerFinanzas">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let d of ordenSeleccionada.detalles">
+              <td>{{ d.nombre }}</td>
+              <td>{{ getInventarioNombre(d.inventarioId) }}</td>
+              <td>{{ d.cantidad }}</td>
+              <td *ngIf="puedeVerFinanzas">Q {{ d.costoUnitario.toFixed(2) }}</td>
+              <td *ngIf="puedeVerFinanzas">Q {{ d.subtotal.toFixed(2) }}</td>
+            </tr>
+          </tbody>
+          <tfoot *ngIf="puedeVerFinanzas">
+            <tr><td colspan="4"><strong>Total</strong></td><td><strong>Q {{ ordenSeleccionada.total.toFixed(2) }}</strong></td></tr>
+          </tfoot>
+        </table>
+        <div class="notas-block" *ngIf="ordenSeleccionada.notas">
+          <strong>Notas:</strong> {{ ordenSeleccionada.notas }}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button mat-stroked-button type="button" (click)="cerrarModal()">Cerrar</button>
+        <button mat-raised-button color="primary" type="button"
+          *ngIf="ordenSeleccionada?.estado === 'borrador'"
+          (click)="confirmar(ordenSeleccionada!); cerrarModal()">
+          <mat-icon>check_circle</mat-icon> Confirmar
+        </button>
+        <button mat-raised-button color="accent" type="button"
+          *ngIf="ordenSeleccionada?.estado === 'confirmada'"
+          (click)="abrirRecibir(ordenSeleccionada!)">
+          <mat-icon>inventory</mat-icon> Recibir
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL RECIBIR -->
+  <div class="modal-overlay" *ngIf="modal === 'recibir'" (click)="cerrarModal()">
+    <div class="modal modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Recibir Orden</h3>
+        <button mat-icon-button type="button" (click)="cerrarModal()"><mat-icon>close</mat-icon></button>
+      </div>
+      <div class="modal-body">
+        <p class="recibir-desc">
+          Al recibir la orden <strong>{{ ordenSeleccionada?.numero }}</strong>,
+          se aumentará automáticamente el stock de los items vinculados.
+        </p>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Notas de recepción (opcional)</mat-label>
+          <textarea matInput [(ngModel)]="notasRecepcion" rows="3"></textarea>
+        </mat-form-field>
+      </div>
+      <div class="modal-footer">
+        <button mat-stroked-button type="button" (click)="cerrarModal()">Cancelar</button>
+        <button mat-raised-button color="primary" type="button" (click)="recibir()">
+          <mat-icon>check</mat-icon> Confirmar recepción
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,442 @@
+<div class="sa-layout">
+
+  <!-- TOPBAR -->
+  <div class="sa-topbar">
+    <div style="display:flex;align-items:center;gap:16px">
+      <button class="sa-back-btn" type="button" (click)="volver()">
+        <mat-icon>arrow_back</mat-icon> Empresas
+      </button>
+      <span style="color:rgba(255,255,255,.4)">|</span>
+      <span style="color:white;font-weight:600" *ngIf="empresa">{{ empresa.nombre }}</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px">
+      <span style="color:rgba(255,255,255,.8);font-size:.875rem">{{ nombreAdmin }}</span>
+      <button mat-icon-button type="button" style="color:white" (click)="logout()">
+        <mat-icon>logout</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <div class="sa-content">
+
+    <div *ngIf="loading" style="text-align:center;padding:80px">
+      <mat-spinner diameter="48"></mat-spinner>
+    </div>
+
+    <div *ngIf="error && !empresa" class="sa-error">{{ error }}</div>
+
+    <ng-container *ngIf="empresa && !loading">
+
+      <div *ngIf="error" class="sa-error">{{ error }}</div>
+      <div *ngIf="success" class="sa-success">{{ success }}</div>
+      <!-- INFO + ESTADO -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+
+        <!-- Info empresa -->
+        <div class="sa-card" style="padding:20px">
+          <h3 style="margin:0 0 16px;font-size:1rem;color:#6b7280;text-transform:uppercase;
+                     letter-spacing:.05em;font-weight:600">Información</h3>
+          <div style="display:grid;gap:10px">
+            <div>
+              <div style="font-size:.75rem;color:#9ca3af">Nombre</div>
+              <div style="font-weight:600;font-size:1.1rem">{{ empresa.nombre }}</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div>
+                <div style="font-size:.75rem;color:#9ca3af">Código acceso</div>
+                <div style="font-family:monospace;font-weight:700;font-size:1.2rem;
+                            color:#6366f1;letter-spacing:.15em">
+                  {{ empresa.codigoCorto | uppercase }}
+                </div>
+              </div>
+              <div>
+                <div style="font-size:.75rem;color:#9ca3af">Tipo</div>
+                <div style="font-weight:500">{{ empresa.tipoNegocio | titlecase }}</div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px">
+              <div style="background:#f8fafc;border-radius:8px;padding:10px;text-align:center">
+                <div style="font-size:1.4rem;font-weight:700;color:#6366f1">{{ empresa.totalProductos }}</div>
+                <div style="font-size:.7rem;color:#6b7280">Productos</div>
+              </div>
+              <div style="background:#f8fafc;border-radius:8px;padding:10px;text-align:center">
+                <div style="font-size:1.4rem;font-weight:700;color:#16a34a">{{ empresa.totalVentas }}</div>
+                <div style="font-size:.7rem;color:#6b7280">Ventas</div>
+              </div>
+              <div style="background:#f8fafc;border-radius:8px;padding:10px;text-align:center">
+                <div style="font-size:1.4rem;font-weight:700;color:#2563eb">{{ empresa.totalCajeros }}</div>
+                <div style="font-size:.7rem;color:#6b7280">Cajeros</div>
+              </div>
+              <div style="background:#f8fafc;border-radius:8px;padding:10px;text-align:center">
+                <div style="font-size:1.4rem;font-weight:700;color:#d97706">{{ empresa.totalOrdenes }}</div>
+                <div style="font-size:.7rem;color:#6b7280">Órdenes</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Estado y pago -->
+        <div class="sa-card" style="padding:20px">
+          <h3 style="margin:0 0 16px;font-size:1rem;color:#6b7280;text-transform:uppercase;
+                     letter-spacing:.05em;font-weight:600">Estado y Pago</h3>
+          <div style="display:grid;gap:12px">
+            <mat-form-field appearance="outline" style="width:100%">
+              <mat-label>Estado</mat-label>
+              <mat-select [(ngModel)]="formEstado.estado">
+                <mat-option value="activo">✅ Activo</mat-option>
+                <mat-option value="suspendido">⏸️ Suspendido</mat-option>
+                <mat-option value="inactivo">❌ Inactivo</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <mat-form-field appearance="outline">
+                <mat-label>Próximo pago</mat-label>
+                <input matInput type="date" [(ngModel)]="formEstado.fechaProximoPago" />
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Plan</mat-label>
+                <mat-select [(ngModel)]="formEstado.planId" (ngModelChange)="onPlanChange($event)">
+                  <mat-option *ngFor="let p of planes" [value]="p.id">
+                    {{ p.nombre | titlecase }} - Q {{ p.precio.toFixed(2) }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <div style="font-size:.875rem;color:#4b5563">
+              Precio mensual: <strong>Q {{ (+formEstado.montoPlan || 0).toFixed(2) }}</strong>
+            </div>
+            <div *ngIf="formEstado.fechaProximoPago" style="font-size:.85rem"
+                 [class]="diasClass(empresa.diasParaVencer)">
+              {{ empresa.diasParaVencer < 0
+                  ? '⚠️ Vencido hace ' + (-empresa.diasParaVencer) + ' días'
+                  : empresa.diasParaVencer === 0
+                  ? '⚠️ Vence hoy'
+                  : '✅ Vence en ' + empresa.diasParaVencer + ' días' }}
+            </div>
+            <button mat-raised-button color="primary" type="button"
+                    [disabled]="guardando" (click)="guardarEstado()">
+              <mat-spinner diameter="20" *ngIf="guardando"></mat-spinner>
+              <mat-icon *ngIf="!guardando">save</mat-icon>
+              {{ guardando ? 'Guardando...' : 'Guardar cambios' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACCESOS -->
+      <div class="sa-card" style="margin-bottom:20px">
+        <div style="padding:16px 20px;border-bottom:1px solid #f3f4f6">
+          <h3 style="margin:0;font-size:1rem">Accesos de la empresa</h3>
+          <div style="font-size:.82rem;color:#6b7280;margin-top:4px">
+            Restablece contraseñas de usuarios y PIN de cajeros sin entrar al tenant.
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px 20px">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+              <h4 style="margin:0;font-size:.9rem;color:#374151">Usuarios</h4>
+              <button mat-stroked-button color="primary" type="button" (click)="abrirNuevoUsuario()">
+                <mat-icon>add</mat-icon> Usuario
+              </button>
+            </div>
+            <div *ngIf="usuarios.length === 0" style="padding:24px;text-align:center;color:#9ca3af">
+              Sin usuarios registrados
+            </div>
+            <table class="sa-table" *ngIf="usuarios.length > 0">
+              <thead>
+                <tr><th>Usuario</th><th>Rol</th><th>Estado</th><th></th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let u of usuarios">
+                  <td>
+                    <div style="font-weight:600">{{ u.nombre }}</div>
+                    <div style="font-size:.78rem;color:#6b7280">{{ u.email }}</div>
+                  </td>
+                  <td><span class="sa-badge badge-activo">{{ u.rol }}</span></td>
+                  <td><span class="sa-badge" [class]="u.activo ? 'badge-activo' : 'badge-inactivo'">{{ u.activo ? 'Activo' : 'Inactivo' }}</span></td>
+                  <td>
+                    <button mat-icon-button type="button" title="Editar usuario"
+                            (click)="abrirEditarUsuario(u)">
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                    <button mat-icon-button type="button" [title]="u.activo ? 'Suspender usuario' : 'Activar usuario'"
+                            (click)="cambiarEstadoUsuario(u)">
+                      <mat-icon>{{ u.activo ? 'pause_circle' : 'play_circle' }}</mat-icon>
+                    </button>
+                    <button mat-icon-button color="warn" type="button" title="Suspender usuario"
+                            (click)="eliminarUsuario(u)" *ngIf="u.activo">
+                      <mat-icon>block</mat-icon>
+                    </button>
+                    <button mat-icon-button type="button" title="Cambiar contraseña"
+                            (click)="abrirCambiarPassword(u)">
+                      <mat-icon>key</mat-icon>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <h4 style="margin:0 0 10px;font-size:.9rem;color:#374151">Cajeros</h4>
+            <div *ngIf="cajeros.length === 0" style="padding:24px;text-align:center;color:#9ca3af">
+              Sin cajeros registrados
+            </div>
+            <table class="sa-table" *ngIf="cajeros.length > 0">
+              <thead>
+                <tr><th>Cajero</th><th>Estado</th><th></th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let c of cajeros">
+                  <td style="font-weight:600">{{ c.nombre }}</td>
+                  <td><span class="sa-badge" [class]="c.activo ? 'badge-activo' : 'badge-inactivo'">{{ c.activo ? 'Activo' : 'Inactivo' }}</span></td>
+                  <td>
+                    <button mat-icon-button type="button" title="Cambiar PIN"
+                            (click)="abrirCambiarPin(c)">
+                      <mat-icon>key</mat-icon>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ESTADO DE CUENTA -->
+      <div class="sa-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;
+                    padding:16px 20px;border-bottom:1px solid #f3f4f6">
+          <div>
+            <h3 style="margin:0;font-size:1rem">Estado de cuenta</h3>
+            <div style="font-size:.82rem;color:#6b7280;margin-top:4px">
+              Control de cobros, vencimiento y pagos registrados.
+            </div>
+          </div>
+          <button mat-raised-button color="primary" type="button" (click)="abrirRegistrarPago()">
+            <mat-icon>add</mat-icon> Registrar pago
+          </button>
+        </div>
+
+        <div class="cuenta-resumen">
+          <div class="cuenta-item">
+            <div class="cuenta-label">Estado</div>
+            <span class="sa-badge" [class]="estadoCobroClass">{{ estadoCobro }}</span>
+          </div>
+          <div class="cuenta-item">
+            <div class="cuenta-label">Proximo pago</div>
+            <div class="cuenta-value">{{ empresa.fechaProximoPago ? (empresa.fechaProximoPago | date:'dd/MM/yyyy') : '--' }}</div>
+            <div class="cuenta-note" *ngIf="empresa.fechaProximoPago">
+              {{ empresa.diasParaVencer < 0 ? (-empresa.diasParaVencer) + ' dias de atraso' : empresa.diasParaVencer + ' dias restantes' }}
+            </div>
+          </div>
+          <div class="cuenta-item">
+            <div class="cuenta-label">Ultimo pago</div>
+            <div class="cuenta-value">{{ ultimoPago ? (ultimoPago.fecha | date:'dd/MM/yyyy') : '--' }}</div>
+            <div class="cuenta-note" *ngIf="ultimoPago">{{ ultimoPago.periodo || 'Sin periodo' }}</div>
+          </div>
+          <div class="cuenta-item">
+            <div class="cuenta-label">Total registrado</div>
+            <div class="cuenta-value">Q {{ totalPagado.toFixed(2) }}</div>
+            <div class="cuenta-note">{{ empresa.pagos.length }} pago(s)</div>
+          </div>
+        </div>
+
+        <div *ngIf="empresa.pagos.length === 0"
+             style="text-align:center;padding:40px;color:#9ca3af">
+          <mat-icon style="font-size:36px;width:36px;height:36px;display:block;margin:0 auto 8px">
+            payments
+          </mat-icon>
+          Sin pagos registrados
+        </div>
+
+        <table class="sa-table" *ngIf="empresa.pagos.length > 0">
+          <thead>
+            <tr>
+              <th>Fecha</th><th>Monto</th><th>Método</th>
+              <th>Periodo</th><th>Referencia</th><th>Notas</th><th>Registrado por</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of empresa.pagos">
+              <td style="font-weight:500">{{ p.fecha | date:'dd/MM/yyyy' }}</td>
+              <td style="font-weight:700;color:#16a34a">Q {{ p.monto.toFixed(2) }}</td>
+              <td>{{ p.metodo | titlecase }}</td>
+              <td>{{ p.periodo || '--' }}</td>
+              <td style="color:#6b7280">{{ p.referencia || '—' }}</td>
+              <td style="color:#6b7280;font-size:.8rem">{{ p.notas || '—' }}</td>
+              <td style="color:#6b7280">{{ p.registradoPor || 'SuperAdmin' }}</td>
+              <td>
+                <button mat-icon-button color="warn" type="button" (click)="eliminarPago(p.id)">
+                  <mat-icon>delete_outline</mat-icon>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </ng-container>
+  </div>
+</div>
+
+<!-- MODAL USUARIO -->
+<div class="sa-modal-overlay" *ngIf="modalUsuario" (click)="modalUsuario=false">
+  <div class="sa-modal" style="max-width:560px" (click)="$event.stopPropagation()">
+    <div class="sa-modal-header">
+      <h3>{{ usuarioEditando ? 'Editar usuario' : 'Nuevo usuario' }}</h3>
+      <button mat-icon-button type="button" (click)="modalUsuario=false"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="sa-modal-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre *</mat-label>
+          <input matInput [(ngModel)]="formUsuario.nombre" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Correo *</mat-label>
+          <input matInput type="email" [(ngModel)]="formUsuario.email" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Rol *</mat-label>
+          <mat-select [(ngModel)]="formUsuario.rol">
+            <mat-option *ngFor="let rol of rolesUsuario" [value]="rol.value">{{ rol.label }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" *ngIf="!usuarioEditando">
+          <mat-label>Contrasena *</mat-label>
+          <input matInput type="password" [(ngModel)]="formUsuario.password" />
+        </mat-form-field>
+      </div>
+      <mat-form-field appearance="outline" style="width:100%" *ngIf="usuarioEditando">
+        <mat-label>Estado</mat-label>
+        <mat-select [(ngModel)]="formUsuario.activo">
+          <mat-option [value]="true">Activo</mat-option>
+          <mat-option [value]="false">Suspendido</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <p style="margin:0;color:#6b7280;font-size:.82rem" *ngIf="formUsuario.rol === 'cajero'">
+        El rol cajero solo puede ingresar al modulo Caja (POS).
+      </p>
+      <p style="margin:8px 0 0;color:#b91c1c;font-size:.82rem" *ngIf="esUltimoOwnerEditado() && !puedeGuardarUsuario()">
+        No puedes cambiar o suspender este usuario porque es el unico owner activo de la empresa.
+      </p>
+    </div>
+    <div class="sa-modal-footer">
+      <button mat-stroked-button type="button" (click)="modalUsuario=false">Cancelar</button>
+      <button mat-raised-button color="primary" type="button"
+              [disabled]="!puedeGuardarUsuario()"
+              (click)="guardarUsuario()">
+        <mat-icon>save</mat-icon> Guardar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CAMBIAR CONTRASEÑA -->
+<div class="sa-modal-overlay" *ngIf="modalPassword" (click)="modalPassword=false">
+  <div class="sa-modal" style="max-width:420px" (click)="$event.stopPropagation()">
+    <div class="sa-modal-header">
+      <h3>Cambiar contraseña</h3>
+      <button mat-icon-button type="button" (click)="modalPassword=false"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="sa-modal-body">
+      <p style="margin-top:0;color:#6b7280">Usuario: <strong>{{ usuarioClave?.nombre }}</strong></p>
+      <mat-form-field appearance="outline" style="width:100%">
+        <mat-label>Nueva contraseña *</mat-label>
+        <input matInput type="password" [(ngModel)]="nuevaPassword" />
+      </mat-form-field>
+    </div>
+    <div class="sa-modal-footer">
+      <button mat-stroked-button type="button" (click)="modalPassword=false">Cancelar</button>
+      <button mat-raised-button color="primary" type="button"
+              [disabled]="nuevaPassword.length < 6"
+              (click)="cambiarPasswordUsuario()">
+        <mat-icon>save</mat-icon> Actualizar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CAMBIAR PIN -->
+<div class="sa-modal-overlay" *ngIf="modalPin" (click)="modalPin=false">
+  <div class="sa-modal" style="max-width:420px" (click)="$event.stopPropagation()">
+    <div class="sa-modal-header">
+      <h3>Cambiar PIN</h3>
+      <button mat-icon-button type="button" (click)="modalPin=false"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="sa-modal-body">
+      <p style="margin-top:0;color:#6b7280">Cajero: <strong>{{ cajeroClave?.nombre }}</strong></p>
+      <mat-form-field appearance="outline" style="width:100%">
+        <mat-label>Nuevo PIN *</mat-label>
+        <input matInput type="password" [(ngModel)]="nuevoPin" maxlength="8" />
+      </mat-form-field>
+    </div>
+    <div class="sa-modal-footer">
+      <button mat-stroked-button type="button" (click)="modalPin=false">Cancelar</button>
+      <button mat-raised-button color="primary" type="button"
+              [disabled]="nuevoPin.length < 4"
+              (click)="cambiarPinCajero()">
+        <mat-icon>save</mat-icon> Actualizar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PAGO -->
+<div class="sa-modal-overlay" *ngIf="modalPago" (click)="modalPago=false">
+  <div class="sa-modal" style="max-width:480px" (click)="$event.stopPropagation()">
+    <div class="sa-modal-header">
+      <h3>Registrar pago</h3>
+      <button mat-icon-button type="button" (click)="modalPago=false"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="sa-modal-body">
+      <div *ngIf="errorPago" class="sa-error">{{ errorPago }}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <mat-form-field appearance="outline">
+          <mat-label>Fecha *</mat-label>
+          <input matInput type="date" [(ngModel)]="formPago.fecha" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Monto (Q) *</mat-label>
+          <input matInput type="number" [(ngModel)]="formPago.monto" min="0" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Método</mat-label>
+          <mat-select [(ngModel)]="formPago.metodo">
+            <mat-option value="efectivo">Efectivo</mat-option>
+            <mat-option value="transferencia">Transferencia</mat-option>
+            <mat-option value="tarjeta">Tarjeta</mat-option>
+            <mat-option value="deposito">Depósito</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Referencia / No. boleta</mat-label>
+          <input matInput [(ngModel)]="formPago.referencia" />
+        </mat-form-field>
+      </div>
+      <mat-form-field appearance="outline" style="width:100%">
+        <mat-label>Periodo cubierto</mat-label>
+        <input matInput [(ngModel)]="formPago.periodo" placeholder="Ej. Junio 2026" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" style="width:100%">
+        <mat-label>Notas (opcional)</mat-label>
+        <textarea matInput [(ngModel)]="formPago.notas" rows="2"></textarea>
+      </mat-form-field>
+      <mat-checkbox [(ngModel)]="formPago.actualizarProximoPago">
+        Actualizar proximo pago automaticamente y reactivar si esta suspendida
+      </mat-checkbox>
+    </div>
+    <div class="sa-modal-footer">
+      <button mat-stroked-button type="button" (click)="modalPago=false">Cancelar</button>
+      <button mat-raised-button color="primary" type="button"
+              [disabled]="agregandoPago || !formPago.fecha || !formPago.monto"
+              (click)="agregarPago()">
+        <mat-spinner diameter="20" *ngIf="agregandoPago"></mat-spinner>
+        <mat-icon *ngIf="!agregandoPago">save</mat-icon>
+        {{ agregandoPago ? 'Guardando...' : 'Registrar pago' }}
+      </button>
+    </div>
+  </div>
+</div>

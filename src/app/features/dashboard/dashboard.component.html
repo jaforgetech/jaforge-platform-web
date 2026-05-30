@@ -1,172 +1,157 @@
-<div class="dashboard">
-
-  <!-- Header -->
-  <div class="dash-header">
-    <div class="dash-header-left">
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-icon"><mat-icon>dashboard</mat-icon></div>
+    <div>
       <h1>Dashboard</h1>
-      <p class="fecha">{{ fechaHoy }}</p>
-    </div>
-    <div class="dash-header-right">
-      <span class="negocio">{{ auth.currentTenant()?.nombre }}</span>
-      <button mat-icon-button (click)="cargarDatos()" title="Actualizar">
-        <mat-icon>refresh</mat-icon>
-      </button>
-      <button mat-icon-button (click)="auth.logout()" title="Cerrar sesión">
-        <mat-icon>logout</mat-icon>
-      </button>
+      <div class="page-sub">{{ fechaHoy }}</div>
     </div>
   </div>
-
-  <!-- Loading -->
-  <div class="loading-state" *ngIf="loading">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Cargando datos...</p>
-  </div>
-
-  <!-- Error -->
-  <div class="error-state" *ngIf="error && !loading">
-    <mat-icon>error_outline</mat-icon>
-    <p>{{ error }}</p>
-    <button mat-raised-button (click)="cargarDatos()">Reintentar</button>
-  </div>
-
-  <div *ngIf="!loading && !error">
-
-    <!-- KPIs HOY -->
-    <div class="section-title">Hoy</div>
-    <div class="kpi-grid">
-
-      <mat-card class="kpi-card green">
-        <div class="kpi-icon"><mat-icon>payments</mat-icon></div>
-        <div class="kpi-content">
-          <div class="kpi-value">{{ fmt(resumenHoy?.totalVentas ?? 0) }}</div>
-          <div class="kpi-label">Ventas del día</div>
-          <div class="kpi-sub">{{ resumenHoy?.numVentas ?? 0 }} transacciones</div>
-        </div>
-      </mat-card>
-
-      <mat-card class="kpi-card amber">
-        <div class="kpi-icon"><mat-icon>trending_up</mat-icon></div>
-        <div class="kpi-content">
-          <div class="kpi-value">{{ fmt(resumenHoy?.utilidad ?? 0) }}</div>
-          <div class="kpi-label">Utilidad del día</div>
-          <div class="kpi-sub">{{ resumenHoy?.margenPromedio?.toFixed(1) ?? 0 }}% margen</div>
-        </div>
-      </mat-card>
-
-      <mat-card class="kpi-card blue">
-        <div class="kpi-icon"><mat-icon>calendar_month</mat-icon></div>
-        <div class="kpi-content">
-          <div class="kpi-value">{{ fmt(resumenMes?.totalVentas ?? 0) }}</div>
-          <div class="kpi-label">Ventas del mes</div>
-          <div class="kpi-sub">{{ resumenMes?.numVentas ?? 0 }} transacciones</div>
-        </div>
-      </mat-card>
-
-      <mat-card class="kpi-card" [class.red]="alertasStock.length > 0">
-        <div class="kpi-icon">
-          <mat-icon>{{ alertasStock.length > 0 ? 'warning' : 'inventory_2' }}</mat-icon>
-        </div>
-        <div class="kpi-content">
-          <div class="kpi-value">{{ alertasStock.length }}</div>
-          <div class="kpi-label">Alertas de stock</div>
-          <div class="kpi-sub">{{ alertasStock.length === 0 ? 'Todo en orden' : 'Items bajo mínimo' }}</div>
-        </div>
-      </mat-card>
-
-    </div>
-
-    <!-- Accesos rápidos -->
-    <div class="section-title">Accesos rápidos</div>
-    <div class="quick-actions">
-      <a routerLink="/caja" class="quick-btn primary">
-        <mat-icon>point_of_sale</mat-icon>
-        <span>Abrir Caja</span>
-      </a>
-      <a routerLink="/ordenes" class="quick-btn">
-        <mat-icon>receipt_long</mat-icon>
-        <span>Órdenes</span>
-      </a>
-      <a routerLink="/inventario" class="quick-btn">
-        <mat-icon>inventory</mat-icon>
-        <span>Inventario</span>
-      </a>
-      <a routerLink="/reportes" class="quick-btn">
-        <mat-icon>bar_chart</mat-icon>
-        <span>Reportes</span>
-      </a>
-    </div>
-
-    <div class="two-col">
-
-      <!-- Últimas ventas -->
-      <mat-card class="table-card">
-        <mat-card-header>
-          <mat-card-title>
-            <mat-icon>receipt</mat-icon> Últimas ventas
-          </mat-card-title>
-        </mat-card-header>
-        <mat-card-content>
-          <div class="empty-state" *ngIf="ultimasVentas.length === 0">
-            <mat-icon>inbox</mat-icon>
-            <p>Sin ventas hoy</p>
-          </div>
-          <div class="venta-item" *ngFor="let v of ultimasVentas">
-            <div class="venta-info">
-              <div class="venta-nombre">{{ v.nombre }}</div>
-              <div class="venta-meta">{{ v.hora }} · {{ v.metodoPago }}</div>
-            </div>
-            <div class="venta-precio">{{ fmt(v.precio) }}</div>
-          </div>
-        </mat-card-content>
-      </mat-card>
-
-      <!-- Ventas por categoría -->
-      <mat-card class="table-card">
-        <mat-card-header>
-          <mat-card-title>
-            <mat-icon>donut_large</mat-icon> Por categoría
-          </mat-card-title>
-        </mat-card-header>
-        <mat-card-content>
-          <div class="empty-state" *ngIf="categoriasList.length === 0">
-            <mat-icon>category</mat-icon>
-            <p>Sin datos hoy</p>
-          </div>
-          <div class="cat-item" *ngFor="let c of categoriasList">
-            <div class="cat-info">
-              <div class="cat-nombre">{{ c.nombre }}</div>
-              <div class="cat-bar">
-                <div class="cat-bar-fill" [style.width.%]="c.pct"></div>
-              </div>
-            </div>
-            <div class="cat-right">
-              <div class="cat-total">{{ fmt(c.total) }}</div>
-              <div class="cat-pct">{{ c.pct }}%</div>
-            </div>
-          </div>
-        </mat-card-content>
-      </mat-card>
-
-    </div>
-
-    <!-- Alertas de stock -->
-    <mat-card class="alert-card" *ngIf="alertasStock.length > 0">
-      <mat-card-header>
-        <mat-card-title>
-          <mat-icon style="color:#f44336">warning</mat-icon> Inventario bajo mínimo
-        </mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <div class="alert-item" *ngFor="let item of alertasStock">
-          <div class="alert-nombre">{{ item.nombre }}</div>
-          <div class="alert-stock" [class.agotado]="item.agotado">
-            {{ item.stock }} {{ item.unidad }}
-            <span *ngIf="item.agotado"> — AGOTADO</span>
-          </div>
-        </div>
-      </mat-card-content>
-    </mat-card>
-
+  <div class="page-header-actions">
+    <button mat-icon-button (click)="cargar()" title="Actualizar">
+      <mat-icon>refresh</mat-icon>
+    </button>
   </div>
 </div>
+
+<!-- Loading -->
+<div class="center-load" *ngIf="loading">
+  <mat-spinner diameter="40"></mat-spinner>
+</div>
+
+<!-- Error -->
+<div class="error-banner" *ngIf="error && !loading">
+  <mat-icon>error_outline</mat-icon> {{ error }}
+  <button mat-button (click)="cargar()">Reintentar</button>
+</div>
+
+<ng-container *ngIf="!loading && !error">
+
+  <!-- KPIs -->
+  <div class="kpis">
+    <div class="kpi-card green">
+      <div class="kpi-icon"><mat-icon>payments</mat-icon></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Ventas del día</div>
+        <div class="kpi-value">{{ fmt(resumenHoy?.totalVentas ?? 0) }}</div>
+        <div class="kpi-sub">{{ resumenHoy?.numVentas ?? 0 }} transacciones</div>
+      </div>
+    </div>
+
+    <div class="kpi-card amber" *ngIf="puedeVerFinanzas">
+      <div class="kpi-icon"><mat-icon>trending_up</mat-icon></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Utilidad del día</div>
+        <div class="kpi-value">{{ fmt(resumenHoy?.utilidad ?? 0) }}</div>
+        <div class="kpi-sub">{{ resumenHoy?.margenPromedio?.toFixed(1) ?? 0 }}% margen</div>
+      </div>
+    </div>
+
+    <div class="kpi-card blue">
+      <div class="kpi-icon"><mat-icon>calendar_month</mat-icon></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Ventas del mes</div>
+        <div class="kpi-value">{{ fmt(resumenMes?.totalVentas ?? 0) }}</div>
+        <div class="kpi-sub">{{ resumenMes?.numVentas ?? 0 }} transacciones</div>
+      </div>
+    </div>
+
+    <div class="kpi-card" [class.red]="alertasStock.length > 0">
+      <div class="kpi-icon"><mat-icon>{{ alertasStock.length > 0 ? 'warning' : 'inventory_2' }}</mat-icon></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Alertas de stock</div>
+        <div class="kpi-value">{{ alertasStock.length }}</div>
+        <div class="kpi-sub">{{ alertasStock.length === 0 ? 'Todo en orden' : 'Requieren atención' }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Accesos rápidos -->
+  <div class="section-label">Accesos rápidos</div>
+  <div class="quick-grid">
+    <a routerLink="/caja" class="quick-item primary">
+      <mat-icon>point_of_sale</mat-icon>
+      <span>Caja</span>
+    </a>
+    <a routerLink="/productos" class="quick-item">
+      <mat-icon>inventory</mat-icon>
+      <span>Productos</span>
+    </a>
+    <a routerLink="/inventario" class="quick-item">
+      <mat-icon>warehouse</mat-icon>
+      <span>Inventario</span>
+    </a>
+    <a routerLink="/ordenes-compra" class="quick-item">
+      <mat-icon>shopping_cart</mat-icon>
+      <span>Compras</span>
+    </a>
+    <a routerLink="/reportes" class="quick-item" *ngIf="puedeVerFinanzas">
+      <mat-icon>bar_chart</mat-icon>
+      <span>Reportes</span>
+    </a>
+    <a routerLink="/configuracion" class="quick-item" *ngIf="puedeVerFinanzas">
+      <mat-icon>settings</mat-icon>
+      <span>Configuración</span>
+    </a>
+  </div>
+
+  <!-- Dos columnas -->
+  <div class="two-col">
+
+    <!-- Últimas ventas -->
+    <div class="card">
+      <div class="card-title">Últimas ventas del día</div>
+      <div class="empty-state" *ngIf="ultimasVentas.length === 0">
+        <mat-icon>receipt_long</mat-icon>
+        <p>Sin ventas hoy</p>
+      </div>
+      <div class="venta-row" *ngFor="let v of ultimasVentas">
+        <div class="venta-info">
+          <div class="venta-nombre">{{ v.nombre }}</div>
+          <div class="venta-meta">{{ v.hora }} · {{ v.metodoPago }}</div>
+        </div>
+        <div class="venta-precio">{{ fmt(v.precio) }}</div>
+      </div>
+    </div>
+
+    <!-- Por categoría -->
+    <div class="card">
+      <div class="card-title">Ventas por categoría</div>
+      <div class="empty-state" *ngIf="categoriasList.length === 0">
+        <mat-icon>category</mat-icon>
+        <p>Sin datos hoy</p>
+      </div>
+      <div class="cat-row" *ngFor="let c of categoriasList">
+        <div class="cat-left">
+          <div class="cat-nombre">{{ c.nombre }}</div>
+          <div class="cat-bar-track">
+            <div class="cat-bar-fill" [style.width.%]="c.pct"></div>
+          </div>
+        </div>
+        <div class="cat-right">
+          <div class="cat-total">{{ fmt(c.total) }}</div>
+          <div class="cat-pct">{{ c.pct }}%</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Alertas stock -->
+  <div class="card alert-card" *ngIf="alertasStock.length > 0">
+    <div class="card-title">
+      <mat-icon style="color:var(--color-red); font-size:16px; vertical-align:middle">warning</mat-icon>
+      Stock bajo mínimo
+    </div>
+    <div class="alert-grid">
+      <div class="alert-item" *ngFor="let i of alertasStock">
+        <div class="alert-nombre">{{ i.nombre }}</div>
+        <div class="alert-stock" [class.agotado]="i.agotado">
+          {{ i.stock }} {{ i.unidad }}
+          <span class="badge red" *ngIf="i.agotado">Agotado</span>
+          <span class="badge amber" *ngIf="i.bajoMinimo && !i.agotado">Bajo mínimo</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</ng-container>

@@ -1,0 +1,72 @@
+// Reutiliza los estilos del login
+@use '../login/login.component.scss';
+
+.pasos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  color: white;
+}
+
+.paso-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0.5;
+  font-size: .875rem;
+  font-weight: 500;
+  transition: opacity .2s;
+
+  &.activo { opacity: 1; }
+
+  .paso-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .8rem;
+    font-weight: 700;
+    transition: background .2s;
+  }
+
+  &.activo .paso-num {
+    background: white;
+    color: #1565c0;
+  }
+
+  &.completado .paso-num {
+    background: #4caf50;
+    color: white;
+
+    mat-icon { font-size: 16px; width: 16px; height: 16px; }
+  }
+}
+
+.paso-linea {
+  flex: 1;
+  height: 2px;
+  background: rgba(255,255,255,.2);
+  max-width: 60px;
+  transition: background .2s;
+
+  &.activo { background: white; }
+}
+
+.error-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fef2f2;
+  color: #dc2626;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin: 0 16px 12px;
+  font-size: .875rem;
+
+  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+}

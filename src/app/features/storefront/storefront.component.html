@@ -1,0 +1,591 @@
+<!-- Tienda no encontrada -->
+<div class="sf-not-found" *ngIf="vista() === 'no_encontrada'">
+  <div class="sf-nf-icon">🏪</div>
+  <h2>Tienda no encontrada</h2>
+  <p>La tienda <strong>{{ slug }}</strong> no existe o está inactiva.</p>
+</div>
+
+<!-- Loading inicial -->
+<div class="sf-loading" *ngIf="loading()">
+  <div class="sf-spinner"></div>
+  <p>Cargando tienda…</p>
+</div>
+
+<!-- App principal -->
+<div class="sf-app" *ngIf="!loading() && tienda"
+     [style.--sf-primary]="colorPrimario">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════════════════ -->
+  <header class="sf-header">
+    <div class="sf-header-inner">
+      <div class="sf-brand" (click)="volverCatalogo()" style="cursor:pointer">
+        <img *ngIf="tienda.logoUrl" [src]="tienda.logoUrl" [alt]="tienda.nombreTienda" class="sf-logo" />
+        <span class="sf-store-name">{{ tienda.nombreTienda }}</span>
+      </div>
+
+      <nav class="sf-header-nav">
+        <button class="sf-nav-btn" type="button" (click)="vista.set('seguimiento')">
+          🔍 Rastrear pedido
+        </button>
+        <button class="sf-cart-btn" type="button"
+                [class.has-items]="cartCount > 0"
+                (click)="irCarrito()"
+                [disabled]="cart.length === 0">
+          🛒
+          <span class="sf-cart-count" *ngIf="cartCount > 0">{{ cartCount }}</span>
+          <span *ngIf="cartCount > 0"> {{ formatMoneda(cartTotal) }}</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Banner -->
+    <div class="sf-banner" *ngIf="tienda.bannerUrl" [style.backgroundImage]="'url(' + tienda.bannerUrl + ')'">
+      <div class="sf-banner-overlay">
+        <h1>{{ tienda.nombreTienda }}</h1>
+        <p *ngIf="tienda.descripcion">{{ tienda.descripcion }}</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══ CATÁLOGO ══════════════════════════════════════════════════════════ -->
+  <main class="sf-main sf-main--catalog" *ngIf="vista() === 'catalogo'">
+
+    <!-- Descripción (si no hay banner) -->
+    <div class="sf-desc-banner" *ngIf="!tienda.bannerUrl && tienda.descripcion">
+      <p>{{ tienda.descripcion }}</p>
+    </div>
+
+    <!-- Layout sidebar + grid -->
+    <div class="sf-catalog-layout">
+
+      <!-- ── Sidebar de categorías ── -->
+      <aside class="sf-cat-sidebar">
+        <div class="sf-cat-sidebar-hdr">Categorías</div>
+        <button type="button" class="sf-cat-item"
+                [class.active]="categoriaActiva === ''"
+                (click)="filtrarCategoria('')">
+          <span class="sf-cat-item-label">Todos los productos</span>
+          <span class="sf-cat-item-count">{{ productos.length }}</span>
+        </button>
+        <button type="button" class="sf-cat-item"
+                *ngFor="let c of categorias"
+                [class.active]="categoriaActiva === c"
+                (click)="filtrarCategoria(c)">
+          <span class="sf-cat-item-label">{{ c }}</span>
+          <span class="sf-cat-item-count">{{ contarPorCategoria(c) }}</span>
+        </button>
+      </aside>
+
+      <!-- ── Panel principal ── -->
+      <div class="sf-catalog-main">
+
+        <!-- Buscador + encabezado -->
+        <div class="sf-catalog-top">
+          <div class="sf-search">
+            <span>🔎</span>
+            <input type="search" [(ngModel)]="busqueda" placeholder="Buscar producto…" />
+          </div>
+          <div class="sf-catalog-heading">
+            <h2 class="sf-catalog-title">{{ categoriaActiva || 'Todos los productos' }}</h2>
+            <span class="sf-catalog-count">{{ productosFiltrados.length }} resultado(s)</span>
+          </div>
+        </div>
+
+        <!-- Sin resultados -->
+        <div class="sf-empty" *ngIf="productosFiltrados.length === 0">
+          <div>😕</div>
+          <p>No hay productos{{ busqueda ? ' para "' + busqueda + '"' : '' }}.</p>
+        </div>
+
+        <!-- Grid de productos -->
+        <div class="sf-products-grid">
+          <div class="sf-product-card" *ngFor="let p of productosFiltrados">
+
+            <!-- Zona clickeable → abre detalle -->
+            <div class="sf-product-clickable" (click)="abrirDetalle(p)" role="button" tabindex="0"
+                 (keydown.enter)="abrirDetalle(p)" (keydown.space)="abrirDetalle(p)">
+
+              <!-- Imagen del producto -->
+              <div class="sf-product-img-wrap">
+                <img *ngIf="p.imagenUrl" [src]="p.imagenUrl" [alt]="p.nombre"
+                     class="sf-product-img" loading="lazy" />
+                <div *ngIf="!p.imagenUrl" class="sf-product-img-placeholder">
+                  <span>📦</span>
+                </div>
+              </div>
+
+              <div class="sf-product-top">
+                <span class="sf-product-cat" *ngIf="p.categoria">{{ p.categoria }}</span>
+                <span class="sf-product-stock-badge sf-sin-stock"
+                      *ngIf="p.stock !== null && p.stock !== undefined && p.stock === 0">
+                  Sin stock
+                </span>
+              </div>
+
+              <div class="sf-product-name">{{ p.nombre }}</div>
+              <div class="sf-product-marca" *ngIf="p.marca">{{ p.marca }}</div>
+
+              <div class="sf-product-bottom">
+                <div class="sf-product-precio">{{ formatMoneda(p.precio) }}</div>
+                <div class="sf-product-um" *ngIf="p.unidadMedida">/ {{ p.unidadMedida }}</div>
+              </div>
+            </div>
+
+            <!-- Control qty si ya está en carrito -->
+            <div class="sf-cart-ctrl" *ngIf="itemEnCarrito(p.id) as item">
+              <button type="button" class="sf-qty-btn" (click)="quitarDelCarrito(p.id)">−</button>
+              <span class="sf-qty-val">{{ item.cantidad }}</span>
+              <button type="button" class="sf-qty-btn"
+                      [disabled]="p.stock !== null && p.stock !== undefined && item.cantidad >= p.stock"
+                      (click)="agregarAlCarrito(p)">+</button>
+            </div>
+
+            <!-- Botón agregar -->
+            <button *ngIf="!itemEnCarrito(p.id)"
+                    type="button" class="sf-add-btn"
+                    [disabled]="p.stock === 0"
+                    (click)="agregarAlCarrito(p)">
+              {{ p.stock === 0 ? 'Sin stock' : 'Agregar al carrito' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- ── Modal detalle de producto ── -->
+        <div class="sf-modal-overlay" *ngIf="productoDetalle" (click)="cerrarDetalle()">
+          <div class="sf-modal-detalle" (click)="$event.stopPropagation()">
+            <button type="button" class="sf-modal-close" (click)="cerrarDetalle()">✕</button>
+
+            <!-- Imagen grande -->
+            <div class="sf-modal-img-wrap">
+              <img *ngIf="productoDetalle.imagenUrl"
+                   [src]="productoDetalle.imagenUrl" [alt]="productoDetalle.nombre"
+                   class="sf-modal-img" />
+              <div *ngIf="!productoDetalle.imagenUrl" class="sf-modal-img-placeholder">
+                <span>📦</span>
+              </div>
+            </div>
+
+            <!-- Contenido -->
+            <div class="sf-modal-body">
+              <!-- Badges de categoría y stock -->
+              <div class="sf-modal-badges">
+                <span class="sf-product-cat" *ngIf="productoDetalle.categoria">
+                  {{ productoDetalle.categoria }}
+                </span>
+                <span class="sf-product-stock-badge sf-sin-stock"
+                      *ngIf="productoDetalle.stock === 0">Sin stock</span>
+              </div>
+
+              <h2 class="sf-modal-nombre">{{ productoDetalle.nombre }}</h2>
+
+              <!-- Meta: marca, SKU, unidad -->
+              <div class="sf-modal-meta">
+                <span *ngIf="productoDetalle.marca">
+                  <strong>Marca:</strong> {{ productoDetalle.marca }}
+                </span>
+                <span *ngIf="productoDetalle.sku">
+                  <strong>SKU:</strong> {{ productoDetalle.sku }}
+                </span>
+                <span *ngIf="productoDetalle.unidadMedida">
+                  <strong>Presentación:</strong> {{ productoDetalle.unidadMedida }}
+                </span>
+              </div>
+
+              <!-- Descripción -->
+              <p class="sf-modal-desc" *ngIf="productoDetalle.descripcion">
+                {{ productoDetalle.descripcion }}
+              </p>
+
+              <!-- Precio -->
+              <div class="sf-modal-precio">{{ formatMoneda(productoDetalle.precio) }}</div>
+
+              <!-- Controles de carrito dentro del modal -->
+              <div class="sf-modal-actions">
+                <div class="sf-cart-ctrl sf-modal-qty" *ngIf="itemEnCarrito(productoDetalle.id) as item">
+                  <button type="button" class="sf-qty-btn" (click)="quitarDelCarrito(productoDetalle.id)">−</button>
+                  <span class="sf-qty-val">{{ item.cantidad }}</span>
+                  <button type="button" class="sf-qty-btn"
+                          [disabled]="productoDetalle.stock !== null && productoDetalle.stock !== undefined && item.cantidad >= productoDetalle.stock"
+                          (click)="agregarAlCarrito(productoDetalle)">+</button>
+                </div>
+                <button *ngIf="!itemEnCarrito(productoDetalle.id)"
+                        type="button" class="sf-btn-primary sf-modal-add-btn"
+                        [disabled]="productoDetalle.stock === 0"
+                        (click)="agregarAlCarrito(productoDetalle)">
+                  {{ productoDetalle.stock === 0 ? 'Sin stock' : '🛒 Agregar al carrito' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Contacto rápido -->
+    <div class="sf-contact-bar" *ngIf="tienda.whatsApp || tienda.telefono || tienda.email">
+      <div class="sf-contact-inner">
+        <span>¿Preguntas? Contáctanos:</span>
+        <a *ngIf="tienda.whatsApp" (click)="abrirWhatsApp()" class="sf-contact-link sf-wa">
+          💬 WhatsApp
+        </a>
+        <a *ngIf="tienda.telefono" [href]="'tel:' + tienda.telefono" class="sf-contact-link">
+          📞 {{ tienda.telefono }}
+        </a>
+        <a *ngIf="tienda.email" [href]="'mailto:' + tienda.email" class="sf-contact-link">
+          ✉️ {{ tienda.email }}
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <!-- ══ CARRITO ══════════════════════════════════════════════════════════ -->
+  <main class="sf-main" *ngIf="vista() === 'carrito'">
+    <div class="sf-cart-page">
+      <div class="sf-page-header">
+        <button type="button" class="sf-back-btn" (click)="volverCatalogo()">
+          ← Seguir comprando
+        </button>
+        <h2>Tu carrito ({{ cartCount }} {{ cartCount === 1 ? 'producto' : 'productos' }})</h2>
+      </div>
+
+      <div class="sf-cart-empty" *ngIf="cart.length === 0">
+        <div>🛒</div><p>Tu carrito está vacío.</p>
+        <button type="button" class="sf-btn-primary" (click)="volverCatalogo()">Ver catálogo</button>
+      </div>
+
+      <div class="sf-cart-list" *ngIf="cart.length > 0">
+        <div class="sf-cart-item" *ngFor="let item of cart">
+          <div class="sf-ci-info">
+            <div class="sf-ci-name">{{ item.producto.nombre }}</div>
+            <div class="sf-ci-precio">{{ formatMoneda(item.producto.precio) }} c/u</div>
+          </div>
+          <div class="sf-ci-ctrl">
+            <button type="button" class="sf-qty-btn" (click)="quitarDelCarrito(item.producto.id)">−</button>
+            <span class="sf-qty-val">{{ item.cantidad }}</span>
+            <button type="button" class="sf-qty-btn"
+                    [disabled]="item.producto.stock !== null && item.producto.stock !== undefined && item.cantidad >= item.producto.stock!"
+                    (click)="agregarAlCarrito(item.producto)">+</button>
+          </div>
+          <div class="sf-ci-subtotal">{{ formatMoneda(item.producto.precio * item.cantidad) }}</div>
+          <button type="button" class="sf-ci-remove" (click)="eliminarDelCarrito(item.producto.id)">✕</button>
+        </div>
+
+        <div class="sf-cart-total">
+          <span>Total</span>
+          <strong>{{ formatMoneda(cartTotal) }}</strong>
+        </div>
+
+        <button type="button" class="sf-btn-primary sf-btn-full" (click)="irCheckout()">
+          Continuar con el pedido →
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ══ CHECKOUT ══════════════════════════════════════════════════════════ -->
+  <main class="sf-main" *ngIf="vista() === 'checkout'">
+    <div class="sf-checkout-page">
+      <div class="sf-page-header">
+        <button type="button" class="sf-back-btn" (click)="volverCarrito()">← Volver al carrito</button>
+        <h2>Datos del pedido</h2>
+      </div>
+
+      <div class="sf-checkout-grid">
+        <!-- Formulario -->
+        <div class="sf-checkout-form">
+          <div class="sf-form-section">
+            <h3>Tus datos</h3>
+            <div class="sf-field">
+              <label>Nombre completo *</label>
+              <input type="text" [(ngModel)]="form.nombreCliente" placeholder="Juan García" />
+            </div>
+            <div class="sf-field">
+              <label>Email *</label>
+              <input type="email" [(ngModel)]="form.emailCliente" placeholder="juan@email.com" />
+            </div>
+            <div class="sf-field">
+              <label>Teléfono</label>
+              <input type="tel" [(ngModel)]="form.telefonoCliente" placeholder="5555-5555" />
+            </div>
+          </div>
+
+          <div class="sf-form-section">
+            <h3>Tipo de entrega</h3>
+            <div class="sf-radio-group">
+              <label class="sf-radio-opt" [class.selected]="form.tipoEntrega === 'recoger_tienda'">
+                <input type="radio" [(ngModel)]="form.tipoEntrega" value="recoger_tienda" />
+                <span>🏪 Recoger en tienda</span>
+              </label>
+              <label class="sf-radio-opt" [class.selected]="form.tipoEntrega === 'domicilio'">
+                <input type="radio" [(ngModel)]="form.tipoEntrega" value="domicilio" />
+                <span>🚚 Entrega a domicilio</span>
+              </label>
+            </div>
+            <div class="sf-field" *ngIf="form.tipoEntrega === 'domicilio'">
+              <label>Dirección de entrega *</label>
+              <input type="text" [(ngModel)]="form.direccionEntrega" placeholder="Calle, número, zona, referencia" />
+            </div>
+            <div class="sf-info-box" *ngIf="form.tipoEntrega === 'recoger_tienda' && tienda && tienda.direccion">
+              📍 {{ tienda!.direccion }}
+            </div>
+          </div>
+
+          <div class="sf-form-section">
+            <h3>Método de pago</h3>
+            <div class="sf-radio-group">
+              <label class="sf-radio-opt" [class.selected]="form.metodoPago === 'efectivo_entrega'">
+                <input type="radio" [(ngModel)]="form.metodoPago" value="efectivo_entrega" />
+                <span>💵 Efectivo al entregar</span>
+              </label>
+              <label class="sf-radio-opt" [class.selected]="form.metodoPago === 'transferencia'">
+                <input type="radio" [(ngModel)]="form.metodoPago" value="transferencia" />
+                <span>🏦 Transferencia bancaria</span>
+              </label>
+              <label class="sf-radio-opt" [class.selected]="form.metodoPago === 'tarjeta'">
+                <input type="radio" [(ngModel)]="form.metodoPago" value="tarjeta" />
+                <span>💳 Tarjeta de crédito / débito</span>
+              </label>
+            </div>
+            <!-- Aviso PayU -->
+            <div class="sf-info-box sf-payu-info" *ngIf="form.metodoPago === 'tarjeta'">
+              🔒 Serás redirigido a la pasarela de pago segura de <strong>PayU</strong>.
+              Tu información bancaria nunca pasa por nuestros servidores.
+            </div>
+          </div>
+
+          <div class="sf-form-section">
+            <h3>Notas adicionales</h3>
+            <div class="sf-field">
+              <textarea [(ngModel)]="form.notas" rows="3"
+                        placeholder="Instrucciones especiales, alergias, etc."></textarea>
+            </div>
+          </div>
+
+          <div class="sf-error-msg" *ngIf="error">⚠️ {{ error }}</div>
+        </div>
+
+        <!-- Resumen -->
+        <div class="sf-checkout-summary">
+          <h3>Resumen del pedido</h3>
+          <div class="sf-summary-items">
+            <div class="sf-summary-item" *ngFor="let item of cart">
+              <span class="sf-si-name">{{ item.producto.nombre }} × {{ item.cantidad }}</span>
+              <span class="sf-si-sub">{{ formatMoneda(item.producto.precio * item.cantidad) }}</span>
+            </div>
+          </div>
+          <div class="sf-summary-total">
+            <span>Total</span>
+            <strong>{{ formatMoneda(cartTotal) }}</strong>
+          </div>
+
+          <button type="button" class="sf-btn-primary sf-btn-full"
+                  [disabled]="!formValido() || enviandoPedido"
+                  (click)="enviarPedido()">
+            <ng-container *ngIf="!enviandoPedido">
+              <span *ngIf="form.metodoPago !== 'tarjeta'">✅ Confirmar pedido</span>
+              <span *ngIf="form.metodoPago === 'tarjeta'">💳 Ir a pagar con tarjeta →</span>
+            </ng-container>
+            <ng-container *ngIf="enviandoPedido">
+              <span *ngIf="!redirigiendo">⏳ Preparando pedido…</span>
+              <span *ngIf="redirigiendo">🔀 Redirigiendo a PayU…</span>
+            </ng-container>
+          </button>
+          <p class="sf-submit-hint">
+            <span *ngIf="form.metodoPago !== 'tarjeta'">Al confirmar recibirás tu número de pedido para hacer seguimiento.</span>
+            <span *ngIf="form.metodoPago === 'tarjeta'">Pago 100 % seguro con cifrado SSL. No almacenamos datos de tu tarjeta.</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ══ CONFIRMACIÓN ══════════════════════════════════════════════════════ -->
+  <main class="sf-main" *ngIf="vista() === 'confirmacion' && pedidoConfirmado">
+    <div class="sf-confirm-page">
+      <div class="sf-confirm-icon">🎉</div>
+      <h2>¡Pedido recibido!</h2>
+      <p>Tu pedido fue registrado exitosamente. Te contactaremos pronto.</p>
+
+      <div class="sf-confirm-card">
+        <div class="sf-confirm-row">
+          <span>Número de pedido</span>
+          <strong class="sf-confirm-numero">{{ pedidoConfirmado.numero }}</strong>
+        </div>
+        <div class="sf-confirm-row">
+          <span>Total</span>
+          <strong>{{ formatMoneda(pedidoConfirmado.total) }}</strong>
+        </div>
+        <div class="sf-confirm-row">
+          <span>Estado</span>
+          <strong>{{ estadoLabel(pedidoConfirmado.estado) }}</strong>
+        </div>
+      </div>
+
+      <p class="sf-confirm-hint">
+        Guarda tu número de pedido para hacer seguimiento de tu pedido.
+      </p>
+
+      <div class="sf-confirm-actions">
+        <button type="button" class="sf-btn-primary" (click)="irSeguimiento()">
+          🔍 Rastrear mi pedido
+        </button>
+        <button type="button" class="sf-btn-secondary" (click)="volverCatalogo()">
+          🛍️ Seguir comprando
+        </button>
+        <a *ngIf="tienda && tienda.whatsApp" (click)="abrirWhatsApp()" class="sf-btn-wa">
+          💬 Contactar por WhatsApp
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <!-- ══ SEGUIMIENTO ══════════════════════════════════════════════════════ -->
+  <main class="sf-main" *ngIf="vista() === 'seguimiento'">
+    <div class="sf-track-page">
+      <div class="sf-page-header">
+        <button type="button" class="sf-back-btn" (click)="volverCatalogo()">← Volver</button>
+        <h2>Rastrear pedido</h2>
+      </div>
+
+      <div class="sf-track-form">
+        <input type="text"
+               [(ngModel)]="numeroBusqueda"
+               placeholder="Ej. PED-202606-001"
+               (keydown.enter)="buscarPedido()" />
+        <button type="button" class="sf-btn-primary"
+                [disabled]="!numeroBusqueda.trim() || buscandoPedido"
+                (click)="buscarPedido()">
+          {{ buscandoPedido ? 'Buscando…' : 'Buscar' }}
+        </button>
+      </div>
+
+      <div class="sf-error-msg" *ngIf="seguimientoError">⚠️ {{ seguimientoError }}</div>
+
+      <div class="sf-track-result" *ngIf="pedidoSeguimiento">
+        <div class="sf-track-status">
+          <span class="sf-track-icon">{{ estadoIcon(pedidoSeguimiento.estado) }}</span>
+          <div>
+            <div class="sf-track-numero">{{ pedidoSeguimiento.numero }}</div>
+            <div class="sf-track-estado">{{ estadoLabel(pedidoSeguimiento.estado) }}</div>
+          </div>
+        </div>
+
+        <div class="sf-track-info">
+          <div>📅 {{ formatFecha(pedidoSeguimiento.createdAt) }}</div>
+          <div>💰 {{ formatMoneda(pedidoSeguimiento.total) }}</div>
+          <div>👤 {{ pedidoSeguimiento.nombreCliente }}</div>
+        </div>
+
+        <div class="sf-track-items" *ngIf="pedidoSeguimiento.detalles?.length > 0">
+          <h4>Productos</h4>
+          <div class="sf-track-item" *ngFor="let d of pedidoSeguimiento.detalles">
+            <span>{{ d.nombre }} × {{ d.cantidad }}</span>
+            <span>{{ formatMoneda(d.subtotal) }}</span>
+          </div>
+        </div>
+
+        <div *ngIf="tienda && tienda.whatsApp" style="margin-top:16px;text-align:center">
+          <a (click)="abrirWhatsApp()" class="sf-btn-wa">💬 Contactar por WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ══ RESULTADO PAGO (redirect desde PayU) ═══════════════════════════════ -->
+  <main class="sf-main" *ngIf="vista() === 'resultado_pago' && resultadoPago">
+    <div class="sf-confirm-page">
+
+      <!-- APROBADO -->
+      <ng-container *ngIf="resultadoPagoLabel() === 'aprobado'">
+        <div class="sf-confirm-icon">✅</div>
+        <h2>¡Pago aprobado!</h2>
+        <p>Tu pago fue procesado exitosamente. Ya estamos preparando tu pedido.</p>
+        <div class="sf-confirm-card">
+          <div class="sf-confirm-row">
+            <span>Número de pedido</span>
+            <strong class="sf-confirm-numero">{{ resultadoPago.numero }}</strong>
+          </div>
+          <div class="sf-confirm-row">
+            <span>Método de pago</span>
+            <strong>💳 Tarjeta (PayU)</strong>
+          </div>
+          <div class="sf-confirm-row">
+            <span>Estado del pago</span>
+            <strong class="sf-badge-aprobado">✅ Aprobado</strong>
+          </div>
+        </div>
+        <p class="sf-confirm-hint">
+          Revisa tu correo electrónico para ver la confirmación del pedido.
+        </p>
+        <div class="sf-confirm-actions">
+          <button type="button" class="sf-btn-primary" (click)="irSeguimiento()">
+            🔍 Rastrear mi pedido
+          </button>
+          <button type="button" class="sf-btn-secondary" (click)="volverCatalogo()">
+            🛍️ Seguir comprando
+          </button>
+        </div>
+      </ng-container>
+
+      <!-- RECHAZADO / ERROR -->
+      <ng-container *ngIf="resultadoPagoLabel() === 'rechazado'">
+        <div class="sf-confirm-icon">❌</div>
+        <h2>Pago rechazado</h2>
+        <p>
+          No pudimos procesar tu pago con tarjeta. Tu pedido fue cancelado y
+          el stock fue restituido. Puedes intentarlo nuevamente o elegir otro método de pago.
+        </p>
+        <div class="sf-confirm-card">
+          <div class="sf-confirm-row">
+            <span>Referencia</span>
+            <strong class="sf-confirm-numero">{{ resultadoPago.numero }}</strong>
+          </div>
+        </div>
+        <div class="sf-confirm-actions">
+          <button type="button" class="sf-btn-primary" (click)="irCheckout()">
+            🔄 Intentar de nuevo
+          </button>
+          <button type="button" class="sf-btn-secondary" (click)="volverCatalogo()">
+            🛍️ Volver al catálogo
+          </button>
+        </div>
+      </ng-container>
+
+      <!-- PENDIENTE BANCO -->
+      <ng-container *ngIf="resultadoPagoLabel() === 'pendiente'">
+        <div class="sf-confirm-icon">⏳</div>
+        <h2>Pago pendiente</h2>
+        <p>
+          Tu pago está siendo procesado por el banco. Te notificaremos por
+          correo electrónico cuando se confirme.
+        </p>
+        <div class="sf-confirm-card">
+          <div class="sf-confirm-row">
+            <span>Número de pedido</span>
+            <strong class="sf-confirm-numero">{{ resultadoPago.numero }}</strong>
+          </div>
+          <div class="sf-confirm-row">
+            <span>Estado</span>
+            <strong>⏳ Pendiente confirmación bancaria</strong>
+          </div>
+        </div>
+        <div class="sf-confirm-actions">
+          <button type="button" class="sf-btn-primary" (click)="irSeguimiento()">
+            🔍 Rastrear mi pedido
+          </button>
+        </div>
+      </ng-container>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="sf-footer">
+    <span>{{ tienda.nombreTienda }}</span>
+    <span *ngIf="tienda.telefono">· {{ tienda.telefono }}</span>
+    <span *ngIf="tienda.email">· {{ tienda.email }}</span>
+    <span *ngIf="tienda.direccion">· {{ tienda.direccion }}</span>
+  </footer>
+
+</div>

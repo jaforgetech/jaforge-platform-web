@@ -1,0 +1,229 @@
+// Shared superadmin styles
+
+.sa-layout {
+  min-height: 100vh;
+  background: #f8fafc;
+}
+
+.sa-topbar {
+  background: linear-gradient(135deg, #1a1a2e, #0f3460);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,.2);
+}
+
+.sa-content {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+
+.sa-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.sa-kpi {
+  background: white;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  border-left: 4px solid transparent;
+
+  mat-icon { font-size: 28px; width: 28px; height: 28px; }
+
+  &.green { border-color: #16a34a; mat-icon { color: #16a34a; } }
+  &.red   { border-color: #dc2626; mat-icon { color: #dc2626; } }
+  &.amber { border-color: #d97706; mat-icon { color: #d97706; } }
+  &.blue  { border-color: #2563eb; mat-icon { color: #2563eb; } }
+}
+
+.sa-kpi-val {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #1a1a2e;
+}
+
+.sa-kpi-label {
+  font-size: .78rem;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+.sa-card {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  overflow: hidden;
+}
+
+.sa-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    background: #f8fafc;
+    padding: 10px 14px;
+    text-align: left;
+    font-size: .75rem;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: .875rem;
+    color: #374151;
+  }
+
+  tr:hover td { background: #f9fafb; }
+  tr:last-child td { border-bottom: none; }
+}
+
+.sa-badge {
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: .75rem;
+  font-weight: 600;
+
+  &.badge-activo    { background: #dcfce7; color: #16a34a; }
+  &.badge-inactivo  { background: #f3f4f6; color: #6b7280; }
+  &.badge-suspendido { background: #fef3c7; color: #d97706; }
+  &.badge-pendiente { background: #fef3c7; color: #d97706; }
+  &.badge-neutral { background: #eef2ff; color: #4f46e5; }
+}
+
+.cuenta-resumen {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.cuenta-item {
+  min-height: 76px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 12px;
+  background: #f8fafc;
+}
+
+.cuenta-label {
+  color: #6b7280;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.cuenta-value {
+  color: #111827;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.cuenta-note {
+  color: #64748b;
+  font-size: .78rem;
+  margin-top: 3px;
+}
+
+@media (max-width: 900px) {
+  .cuenta-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.sa-error {
+  background: #fef2f2;
+  color: #dc2626;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: .875rem;
+  margin-bottom: 12px;
+}
+
+.sa-success {
+  background: #f0fdf4;
+  color: #16a34a;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: .875rem;
+  margin-bottom: 12px;
+}
+
+.text-green { color: #16a34a !important; }
+.text-amber { color: #d97706 !important; }
+.text-red   { color: #dc2626 !important; }
+
+// Modal
+.sa-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 16px;
+}
+
+.sa-modal {
+  background: white;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,.3);
+}
+
+.sa-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 0;
+
+  h3 { margin: 0; font-size: 1.1rem; color: #1a1a2e; }
+}
+
+.sa-modal-body { padding: 16px 24px; }
+
+.sa-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 0 24px 20px;
+}
+
+// Back button
+.sa-back-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: rgba(255,255,255,.8);
+  font-size: .9rem;
+  padding: 6px 10px;
+  border-radius: 8px;
+  transition: background .15s;
+
+  &:hover { background: rgba(255,255,255,.1); color: white; }
+}

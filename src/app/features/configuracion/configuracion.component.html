@@ -1,0 +1,883 @@
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-icon"><mat-icon>settings</mat-icon></div>
+    <div><h1>Configuración</h1><div class="page-sub">Ajustes del sistema</div></div>
+  </div>
+</div>
+
+<!-- MODAL SUCURSAL -->
+<div class="modal-overlay" *ngIf="modalSucursal" (click)="modalSucursal=false">
+  <div class="modal" style="max-width:560px" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>{{ sucursalEditando ? 'Editar sucursal' : 'Nueva sucursal' }}</h3>
+      <button mat-icon-button type="button" (click)="modalSucursal=false"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre *</mat-label>
+          <input matInput [(ngModel)]="formSucursal.nombre" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Codigo</mat-label>
+          <input matInput [(ngModel)]="formSucursal.codigo" />
+        </mat-form-field>
+      </div>
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Direccion</mat-label>
+        <input matInput [(ngModel)]="formSucursal.direccion" />
+      </mat-form-field>
+      <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+        <mat-slide-toggle [(ngModel)]="formSucursal.esCentroDistribucion">Centro de distribucion</mat-slide-toggle>
+        <mat-slide-toggle [(ngModel)]="formSucursal.activo" [disabled]="!!sucursalEditando?.esPrincipal">Activa</mat-slide-toggle>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button mat-stroked-button type="button" (click)="modalSucursal=false">Cancelar</button>
+      <button mat-raised-button color="primary" type="button"
+        [disabled]="!formSucursal.nombre.trim()"
+        (click)="guardarSucursal()">
+        <mat-icon>save</mat-icon> Guardar
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="error-banner" *ngIf="error">
+  <mat-icon>error</mat-icon> {{ error }}
+  <button mat-icon-button type="button" (click)="error=''"><mat-icon>close</mat-icon></button>
+</div>
+
+<div class="success-banner" *ngIf="success">
+  <mat-icon>check_circle</mat-icon> {{ success }}
+</div>
+
+<!-- Tabs -->
+<div class="tabs-bar">
+  <button type="button" class="tab-btn" [class.active]="tab==='empresa'" (click)="setTab('empresa')">
+    <mat-icon>business</mat-icon> Empresa
+  </button>
+  <button type="button" class="tab-btn" [class.active]="tab==='plan'" (click)="setTab('plan')">
+    <mat-icon>workspace_premium</mat-icon> Mi Plan
+    <span *ngIf="limites" class="plan-badge"
+          [style.background]="getPlanColor()"
+          style="color:white;padding:2px 8px;border-radius:20px;font-size:.7rem;font-weight:700;margin-left:4px">
+      {{ getPlanEmoji() }} {{ getPlanNombre() }}
+    </span>
+  </button>
+  <button type="button" class="tab-btn" [class.active]="tab==='cajeros'" (click)="setTab('cajeros')">
+    <mat-icon>badge</mat-icon> Cajeros
+  </button>
+  <button type="button" class="tab-btn" [class.active]="tab==='sucursales'" (click)="setTab('sucursales')" *ngIf="sucursalesHabilitadasPorPlan">
+    <mat-icon>store</mat-icon> Sucursales
+  </button>
+  <button type="button" class="tab-btn" [class.active]="tab==='usuarios'" (click)="setTab('usuarios')">
+    <mat-icon>manage_accounts</mat-icon> Usuarios
+  </button>
+  <button type="button" class="tab-btn" [class.active]="tab==='cajas'" (click)="setTab('cajas')">
+    <mat-icon>point_of_sale</mat-icon> Cajas
+  </button>
+  <button type="button" class="tab-btn" [class.active]="tab==='categorias'" (click)="setTab('categorias')">
+    <mat-icon>category</mat-icon> Categorías
+  </button>
+  <button type="button" class="tab-btn" [class.active]="tab==='tienda'" (click)="setTab('tienda')">
+    <mat-icon>storefront</mat-icon> Tienda Online
+  </button>
+</div>
+
+<!-- TAB: Empresa -->
+<div class="card" *ngIf="tab==='empresa'">
+  <div class="card-title">Datos del negocio</div>
+
+  <!-- Código de acceso cajeros -->
+  <div *ngIf="empresa.codigocorto"
+       style="background:var(--color-blue-lt);border:1px solid var(--color-blue);
+              border-radius:var(--radius);padding:14px 16px;margin-bottom:20px;
+              display:flex;align-items:center;gap:16px">
+    <mat-icon style="color:var(--color-blue);font-size:28px;width:28px;height:28px">vpn_key</mat-icon>
+    <div>
+      <div style="font-size:.75rem;color:var(--color-blue);font-weight:600;
+                  text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px">
+        Código de acceso cajeros
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="font-size:1.6rem;font-weight:700;letter-spacing:.2em;
+                     color:var(--color-primary);font-family:monospace">
+          {{ empresa.codigocorto | uppercase }}
+        </span>
+        <span style="font-size:.8rem;color:var(--color-text-2)">
+          Los cajeros ingresan este código en la pantalla de acceso con PIN
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <mat-form-field appearance="outline">
+      <mat-label>Nombre del negocio</mat-label>
+      <input matInput [(ngModel)]="empresa.nombreNegocio" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Tipo de negocio</mat-label>
+      <mat-select [(ngModel)]="empresa.tipoNegocio">
+        <mat-option value="farmacia">Farmacia</mat-option>
+        <mat-option value="ferreteria">Ferretería</mat-option>
+        <mat-option value="restaurante">Restaurante</mat-option>
+        <mat-option value="tienda">Tienda / Abarrotería</mat-option>
+        <mat-option value="otro">Otro</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div class="section-sub">Moneda</div>
+  <div class="form-row">
+    <mat-form-field appearance="outline">
+      <mat-label>Símbolo</mat-label>
+      <input matInput [(ngModel)]="empresa.monedaSimbolo" placeholder="Q" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Nombre de la moneda</mat-label>
+      <input matInput [(ngModel)]="empresa.monedaNombre" placeholder="Quetzal" />
+    </mat-form-field>
+  </div>
+
+  <div class="section-sub">Financiero</div>
+  <div class="form-row">
+    <mat-form-field appearance="outline">
+      <mat-label>Impuesto (%)</mat-label>
+      <input matInput type="number" [(ngModel)]="empresa.impuestoPct" min="0" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Costo fijo mensual</mat-label>
+      <input matInput type="number" [(ngModel)]="empresa.costoFijo" min="0" />
+    </mat-form-field>
+  </div>
+
+  <div class="section-sub">Multisucursal</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;margin-top:8px">
+    <div>
+      <div style="font-weight:700">Operar por sucursales</div>
+      <div style="font-size:.82rem;color:var(--color-text-2)">
+        Disponible solo para planes con multisucursal. Al activarlo podras asignar cajas, cajeros y usuarios a una sucursal.
+      </div>
+    </div>
+    <mat-slide-toggle [(ngModel)]="empresa.sucursalesActivas" [disabled]="!sucursalesHabilitadasPorPlan"></mat-slide-toggle>
+  </div>
+  <div *ngIf="!sucursalesHabilitadasPorPlan" class="limite-msg action-limit" style="margin-top:10px">
+    <mat-icon>lock</mat-icon> Multisucursal esta disponible en el plan Enterprise.
+  </div>
+
+  <div style="display:flex; justify-content:flex-end; margin-top:8px">
+    <button mat-raised-button color="primary" type="button" (click)="guardarEmpresa()">
+      <mat-icon>save</mat-icon> Guardar cambios
+    </button>
+  </div>
+</div>
+
+<!-- TAB: Plan -->
+<div *ngIf="tab==='plan'">
+  <div class="card" *ngIf="limites">
+
+    <!-- Header plan actual -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;
+                padding:20px;background:linear-gradient(135deg,var(--color-primary),#1565c0);
+                border-radius:var(--radius);color:white">
+      <div>
+        <div style="font-size:.85rem;opacity:.8;margin-bottom:4px">Plan actual</div>
+        <div style="font-size:2rem;font-weight:700">
+          {{ getPlanEmoji() }} {{ getPlanNombre() }}
+        </div>
+        <div style="font-size:.9rem;opacity:.85;margin-top:4px">
+          Q {{ limites.precio.toFixed(2) }} / mes
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:.8rem;opacity:.7">Para cambiar tu plan</div>
+        <div style="font-size:.85rem;font-weight:600">contacta a soporte</div>
+      </div>
+    </div>
+
+    <div class="plan-section-title">
+      <mat-icon>verified</mat-icon>
+      Beneficios incluidos
+    </div>
+
+    <!-- Features habilitadas -->
+    <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+      <div class="feature-badge" [class.enabled]="limites.felHabilitado">
+        <mat-icon>receipt_long</mat-icon> FEL / Factura electrónica
+      </div>
+      <div class="feature-badge" [class.enabled]="limites.excelHabilitado">
+        <mat-icon>table_chart</mat-icon> Exportar Excel
+      </div>
+      <div class="feature-badge" [class.enabled]="limites.sucursalesHabilitadas">
+        <mat-icon>store</mat-icon> Multisucursal
+      </div>
+    </div>
+
+    <!-- Límites de uso -->
+    <div class="plan-section-title">
+      <mat-icon>speed</mat-icon>
+      Uso actual del plan
+    </div>
+
+    <div style="display:grid;gap:16px">
+
+      <!-- Cajas -->
+      <div class="limite-row" [class.limite-alerta]="limites.cajasLimitAlcanzado">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <span style="font-weight:500;display:flex;align-items:center;gap:6px">
+            <mat-icon style="font-size:18px">point_of_sale</mat-icon> Cajas
+          </span>
+          <span style="font-size:.875rem" [style.color]="getBarColor(getPorcentaje(limites.usadoCajas, limites.maxCajas))">
+            {{ limites.usadoCajas }} / {{ limites.maxCajas === -1 ? '∞' : limites.maxCajas }}
+          </span>
+        </div>
+        <div class="limite-summary">
+          <strong>{{ getDisponible(limites.usadoCajas, limites.maxCajas) }}</strong>
+          <span>{{ getUsoTexto(limites.usadoCajas, limites.maxCajas) }}</span>
+        </div>
+        <div class="limite-bar" *ngIf="limites.maxCajas !== -1">
+          <div class="limite-fill"
+               [style.width]="getPorcentaje(limites.usadoCajas, limites.maxCajas) + '%'"
+               [style.background]="getBarColor(getPorcentaje(limites.usadoCajas, limites.maxCajas))">
+          </div>
+        </div>
+        <div *ngIf="limites.cajasLimitAlcanzado" class="limite-msg">
+          <mat-icon>warning</mat-icon> Límite alcanzado — actualiza tu plan para agregar más cajas
+        </div>
+      </div>
+
+      <!-- Cajeros -->
+      <div class="limite-row" [class.limite-alerta]="limites.cajerosLimitAlcanzado">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <span style="font-weight:500;display:flex;align-items:center;gap:6px">
+            <mat-icon style="font-size:18px">badge</mat-icon> Cajeros
+          </span>
+          <span style="font-size:.875rem" [style.color]="getBarColor(getPorcentaje(limites.usadoCajeros, limites.maxCajeros))">
+            {{ limites.usadoCajeros }} / {{ limites.maxCajeros === -1 ? '∞' : limites.maxCajeros }}
+          </span>
+        </div>
+        <div class="limite-summary">
+          <strong>{{ getDisponible(limites.usadoCajeros, limites.maxCajeros) }}</strong>
+          <span>{{ getUsoTexto(limites.usadoCajeros, limites.maxCajeros) }}</span>
+        </div>
+        <div class="limite-bar" *ngIf="limites.maxCajeros !== -1">
+          <div class="limite-fill"
+               [style.width]="getPorcentaje(limites.usadoCajeros, limites.maxCajeros) + '%'"
+               [style.background]="getBarColor(getPorcentaje(limites.usadoCajeros, limites.maxCajeros))">
+          </div>
+        </div>
+        <div *ngIf="limites.cajerosLimitAlcanzado" class="limite-msg">
+          <mat-icon>warning</mat-icon> Límite alcanzado — actualiza tu plan para agregar más cajeros
+        </div>
+      </div>
+
+      <!-- Productos -->
+      <div class="limite-row" [class.limite-alerta]="limites.productosLimitAlcanzado">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <span style="font-weight:500;display:flex;align-items:center;gap:6px">
+            <mat-icon style="font-size:18px">inventory_2</mat-icon> Productos
+          </span>
+          <span style="font-size:.875rem" [style.color]="getBarColor(getPorcentaje(limites.usadoProductos, limites.maxProductos))">
+            {{ limites.usadoProductos }} / {{ limites.maxProductos === -1 ? '∞' : limites.maxProductos }}
+          </span>
+        </div>
+        <div class="limite-summary">
+          <strong>{{ getDisponible(limites.usadoProductos, limites.maxProductos) }}</strong>
+          <span>{{ getUsoTexto(limites.usadoProductos, limites.maxProductos) }}</span>
+        </div>
+        <div class="limite-bar" *ngIf="limites.maxProductos !== -1">
+          <div class="limite-fill"
+               [style.width]="getPorcentaje(limites.usadoProductos, limites.maxProductos) + '%'"
+               [style.background]="getBarColor(getPorcentaje(limites.usadoProductos, limites.maxProductos))">
+          </div>
+        </div>
+        <div *ngIf="limites.productosLimitAlcanzado" class="limite-msg">
+          <mat-icon>warning</mat-icon> Límite alcanzado — actualiza tu plan para agregar más productos
+        </div>
+      </div>
+
+      <!-- Sucursales -->
+      <div class="limite-row" [class.limite-alerta]="limites.sucursalesLimitAlcanzado">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <span style="font-weight:500;display:flex;align-items:center;gap:6px">
+            <mat-icon style="font-size:18px">store</mat-icon> Sucursales
+          </span>
+          <span style="font-size:.875rem" [style.color]="getBarColor(getPorcentaje(limites.usadoSucursales, limites.maxSucursales))">
+            {{ limites.usadoSucursales }} / {{ limites.maxSucursales === -1 ? '∞' : limites.maxSucursales }}
+          </span>
+        </div>
+        <div class="limite-summary">
+          <strong>{{ limites.sucursalesHabilitadas ? getDisponible(limites.usadoSucursales, limites.maxSucursales) : 'No incluido' }}</strong>
+          <span>{{ limites.sucursalesHabilitadas ? getUsoTexto(limites.usadoSucursales, limites.maxSucursales) : 'Requiere Enterprise' }}</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- TAB: Sucursales -->
+<div *ngIf="tab==='sucursales'">
+  <div class="card">
+    <div class="tab-section-header">
+      <div>
+        <div class="card-title" style="margin:0">Sucursales y centro de distribución</div>
+        <div style="font-size:.82rem;color:var(--color-text-2);margin-top:4px">
+          Define las ubicaciones donde operan cajas, cajeros, inventario y ventas.
+        </div>
+      </div>
+      <button mat-raised-button color="primary" type="button"
+        [disabled]="!usaSucursales || sucursalesLimitAlcanzado"
+        (click)="abrirNuevaSucursal()">
+        <mat-icon>add</mat-icon> Nueva sucursal
+      </button>
+    </div>
+    <div *ngIf="!empresa.sucursalesActivas" class="limite-msg action-limit">
+      <mat-icon>info</mat-icon> Activa "Operar por sucursales" en Empresa para administrar nuevas sucursales.
+    </div>
+    <table class="data-table" *ngIf="sucursales.length>0">
+      <thead><tr><th>Nombre</th><th>Codigo</th><th>Tipo</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        <tr *ngFor="let s of sucursales">
+          <td style="font-weight:500">{{ s.nombre }}</td>
+          <td>{{ s.codigo || '-' }}</td>
+          <td>
+            <span class="badge green" *ngIf="s.esPrincipal">Principal</span>
+            <span class="badge gray" *ngIf="s.esCentroDistribucion">Centro distribución</span>
+            <span *ngIf="!s.esPrincipal && !s.esCentroDistribucion">Sucursal</span>
+          </td>
+          <td><span class="badge" [class.green]="s.activo" [class.gray]="!s.activo">{{ s.activo ? 'Activa' : 'Inactiva' }}</span></td>
+          <td>
+            <button mat-icon-button type="button" title="Editar sucursal" (click)="abrirEditarSucursal(s)">
+              <mat-icon>edit</mat-icon>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TAB: Cajeros -->
+<div *ngIf="tab==='cajeros'">
+  <div class="card">
+    <div class="tab-section-header">
+      <div class="card-title" style="margin:0">Cajeros registrados</div>
+      <button mat-raised-button color="primary" type="button"
+        [disabled]="cajerosLimitAlcanzado" (click)="modalCajero=true">
+        <mat-icon>add</mat-icon> Nuevo cajero
+      </button>
+    </div>
+
+    <div *ngIf="cajerosLimitAlcanzado" class="limite-msg action-limit">
+      <mat-icon>warning</mat-icon>
+      Tu plan ya alcanzo el limite de cajeros. Tambien cuentan los usuarios con rol cajero.
+    </div>
+
+    <div class="empty-state" *ngIf="cajeros.length===0">
+      <mat-icon>badge</mat-icon>
+      <p>Sin cajeros registrados</p>
+    </div>
+
+    <table class="data-table" *ngIf="cajeros.length>0">
+      <thead><tr><th>Nombre</th><th *ngIf="usaSucursales">Sucursal</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        <tr *ngFor="let c of cajeros">
+          <td style="font-weight:500">{{ c.nombre }}</td>
+          <td *ngIf="usaSucursales">{{ c.sucursalNombre || 'Sin sucursal' }}</td>
+          <td><span class="badge" [class.green]="c.activo" [class.gray]="!c.activo">{{ c.activo ? 'Activo' : 'Inactivo' }}</span></td>
+          <td>
+            <button mat-icon-button type="button" title="Cambiar PIN" (click)="abrirCambiarPin(c)">
+              <mat-icon>key</mat-icon>
+            </button>
+            <button mat-icon-button color="warn" type="button" (click)="eliminarCajero(c.id)">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TAB: Usuarios -->
+<div *ngIf="tab==='usuarios'">
+  <div class="card">
+    <div class="tab-section-header">
+      <div>
+        <div class="card-title" style="margin:0">Usuarios de empresa</div>
+        <div style="font-size:.82rem;color:var(--color-text-2);margin-top:4px">
+          Crea usuarios, asigna roles y actualiza accesos de la empresa.
+        </div>
+      </div>
+      <button mat-raised-button color="primary" type="button" (click)="abrirNuevoUsuario()">
+        <mat-icon>add</mat-icon> Nuevo usuario
+      </button>
+    </div>
+
+    <div class="empty-state" *ngIf="usuarios.length===0">
+      <mat-icon>manage_accounts</mat-icon>
+      <p>Sin usuarios registrados</p>
+    </div>
+
+    <table class="data-table" *ngIf="usuarios.length>0">
+      <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th *ngIf="usaSucursales">Sucursal</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        <tr *ngFor="let u of usuarios">
+          <td style="font-weight:500">{{ u.nombre }}</td>
+          <td>{{ u.email }}</td>
+          <td><span class="badge gray">{{ u.rol }}</span></td>
+          <td *ngIf="usaSucursales">{{ u.sucursalNombre || (u.rol === 'owner' ? 'Todas' : 'Sin sucursal') }}</td>
+          <td><span class="badge" [class.green]="u.activo" [class.gray]="!u.activo">{{ u.activo ? 'Activo' : 'Inactivo' }}</span></td>
+          <td>
+            <button mat-icon-button type="button" title="Editar usuario" (click)="abrirEditarUsuario(u)">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button type="button" [title]="u.activo ? 'Suspender usuario' : 'Activar usuario'" (click)="cambiarEstadoUsuario(u)">
+              <mat-icon>{{ u.activo ? 'pause_circle' : 'play_circle' }}</mat-icon>
+            </button>
+            <button mat-icon-button color="warn" type="button" title="Suspender usuario" (click)="eliminarUsuario(u)" *ngIf="u.activo">
+              <mat-icon>block</mat-icon>
+            </button>
+            <button mat-icon-button type="button" title="Cambiar contraseña" (click)="abrirCambiarPassword(u)">
+              <mat-icon>key</mat-icon>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TAB: Cajas -->
+<div *ngIf="tab==='cajas'">
+  <div class="card">
+    <div class="tab-section-header">
+      <div class="card-title" style="margin:0">Cajas registradas</div>
+      <button mat-raised-button color="primary" type="button"
+        [disabled]="cajasLimitAlcanzado" (click)="modalCaja=true">
+        <mat-icon>add</mat-icon> Nueva caja
+      </button>
+    </div>
+    <div *ngIf="cajasLimitAlcanzado" class="limite-msg action-limit">
+      <mat-icon>warning</mat-icon>
+      Tu plan ya alcanzo el limite de cajas. Actualiza el plan para agregar mas.
+    </div>
+    <div class="empty-state" *ngIf="cajas.length===0">
+      <mat-icon>point_of_sale</mat-icon>
+      <p>Sin cajas registradas</p>
+    </div>
+    <table class="data-table" *ngIf="cajas.length>0">
+      <thead><tr><th>Nombre</th><th *ngIf="usaSucursales">Sucursal</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        <tr *ngFor="let c of cajas">
+          <td style="font-weight:500">{{ c.nombre }}</td>
+          <td *ngIf="usaSucursales">{{ c.sucursalNombre || 'Sin sucursal' }}</td>
+          <td><span class="badge" [class.green]="c.activo" [class.gray]="!c.activo">{{ c.activo ? 'Activo' : 'Inactivo' }}</span></td>
+          <td><button mat-icon-button color="warn" type="button" (click)="eliminarCaja(c.id)"><mat-icon>delete_outline</mat-icon></button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL CAMBIAR PIN -->
+<div class="modal-overlay" *ngIf="modalPin" (click)="modalPin=false">
+  <div class="modal modal-sm" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Cambiar PIN</h3>
+      <button mat-icon-button type="button" (click)="modalPin=false"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-top:0;color:var(--color-text-2)">Cajero: <strong>{{ cajeroClave?.nombre }}</strong></p>
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Nuevo PIN *</mat-label>
+        <input matInput type="password" [(ngModel)]="nuevoPin" maxlength="8" />
+      </mat-form-field>
+    </div>
+    <div class="modal-footer">
+      <button mat-stroked-button type="button" (click)="modalPin=false">Cancelar</button>
+      <button mat-raised-button color="primary" type="button"
+        [disabled]="nuevoPin.length < 4"
+        (click)="cambiarPinCajero()">
+        <mat-icon>save</mat-icon> Actualizar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL USUARIO -->
+<div class="modal-overlay" *ngIf="modalUsuario" (click)="modalUsuario=false">
+  <div class="modal" style="max-width:560px" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>{{ usuarioEditando ? 'Editar usuario' : 'Nuevo usuario' }}</h3>
+      <button mat-icon-button type="button" (click)="modalUsuario=false"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre *</mat-label>
+          <input matInput [(ngModel)]="formUsuario.nombre" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Correo *</mat-label>
+          <input matInput type="email" [(ngModel)]="formUsuario.email" />
+        </mat-form-field>
+      </div>
+      <div class="form-row">
+        <mat-form-field appearance="outline">
+          <mat-label>Rol *</mat-label>
+          <mat-select [(ngModel)]="formUsuario.rol">
+            <mat-option *ngFor="let rol of rolesUsuario" [value]="rol.value">{{ rol.label }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" *ngIf="usaSucursales && formUsuario.rol !== 'owner'">
+          <mat-label>Sucursal</mat-label>
+          <mat-select [(ngModel)]="formUsuario.sucursalId">
+            <mat-option [value]="null">Sin asignar</mat-option>
+            <mat-option *ngFor="let s of sucursales" [value]="s.id">{{ s.nombre }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" *ngIf="!usuarioEditando">
+          <mat-label>Contrasena *</mat-label>
+          <input matInput type="password" [(ngModel)]="formUsuario.password" />
+        </mat-form-field>
+      </div>
+      <mat-slide-toggle [(ngModel)]="formUsuario.activo">Usuario activo</mat-slide-toggle>
+      <p style="margin:12px 0 0;color:var(--color-text-2);font-size:.82rem" *ngIf="formUsuario.rol === 'cajero'">
+        El rol cajero solo puede ingresar al modulo Caja (POS).
+      </p>
+      <p style="margin:8px 0 0;color:#b91c1c;font-size:.82rem" *ngIf="usuarioCajeroBloqueadoPorPlan()">
+        El plan actual ya alcanzo el limite de cajeros. Suspende un cajero o actualiza el plan antes de guardar.
+      </p>
+      <p style="margin:8px 0 0;color:#b91c1c;font-size:.82rem" *ngIf="esUltimoOwnerEditado() && !puedeGuardarUsuario()">
+        No puedes cambiar o suspender este usuario porque es el unico owner activo de la empresa.
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button mat-stroked-button type="button" (click)="modalUsuario=false">Cancelar</button>
+      <button mat-raised-button color="primary" type="button"
+        [disabled]="!puedeGuardarUsuario()"
+        (click)="guardarUsuario()">
+        <mat-icon>save</mat-icon> Guardar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CAMBIAR CONTRASEÑA USUARIO -->
+<div class="modal-overlay" *ngIf="modalPassword" (click)="modalPassword=false">
+  <div class="modal modal-sm" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Cambiar contraseña</h3>
+      <button mat-icon-button type="button" (click)="modalPassword=false"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-top:0;color:var(--color-text-2)">Usuario: <strong>{{ usuarioClave?.nombre }}</strong></p>
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Nueva contraseña *</mat-label>
+        <input matInput type="password" [(ngModel)]="nuevaPassword" />
+      </mat-form-field>
+    </div>
+    <div class="modal-footer">
+      <button mat-stroked-button type="button" (click)="modalPassword=false">Cancelar</button>
+      <button mat-raised-button color="primary" type="button"
+        [disabled]="nuevaPassword.length < 6"
+        (click)="cambiarPasswordUsuario()">
+        <mat-icon>save</mat-icon> Actualizar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: Categorías -->
+<div *ngIf="tab==='categorias'" class="cats-grid">
+
+  <div class="card">
+    <div class="card-title">Categorías de productos</div>
+    <div class="cat-input-row">
+      <mat-form-field appearance="outline" style="flex:1">
+        <input matInput [(ngModel)]="nuevaCategoria" placeholder="Nueva categoría..."
+          (keyup.enter)="agregarCategoria()" />
+      </mat-form-field>
+      <button mat-raised-button color="primary" type="button"
+        [disabled]="!nuevaCategoria.trim()" (click)="agregarCategoria()">
+        <mat-icon>add</mat-icon>
+      </button>
+    </div>
+    <div class="table-tools" *ngIf="categorias.length > 0">
+      <div class="table-columns">
+        <span class="table-tools-label">Ordenar por</span>
+        <label *ngFor="let c of categoriasTable.columns">
+          <input type="radio" name="cat-sort" [checked]="categoriasTable.sortKey === c.key" (change)="categoriasTable.sortBy(c.key)" />
+          {{ c.label }}
+        </label>
+      </div>
+    </div>
+    <div class="cat-list">
+      <div class="cat-row" *ngFor="let c of categoriasOrdenadas">
+        <mat-icon>label</mat-icon>
+        <span>
+          {{ c.nombre }}
+          <small *ngIf="c.createdAt">Creado: {{ c.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
+          <small *ngIf="c.updatedAt">Modificado: {{ c.updatedAt | date:'dd/MM/yyyy HH:mm' }}</small>
+        </span>
+        <button mat-icon-button color="warn" type="button" (click)="eliminarCategoria(c.id)">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <div class="empty-state" *ngIf="categorias.length===0" style="padding:24px">
+        <p>Sin categorías</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Categorías de inventario</div>
+    <div class="cat-input-row">
+      <mat-form-field appearance="outline" style="flex:1">
+        <input matInput [(ngModel)]="nuevaCatInv" placeholder="Nueva categoría..."
+          (keyup.enter)="agregarCatInv()" />
+      </mat-form-field>
+      <button mat-raised-button color="primary" type="button"
+        [disabled]="!nuevaCatInv.trim()" (click)="agregarCatInv()">
+        <mat-icon>add</mat-icon>
+      </button>
+    </div>
+    <div class="table-tools" *ngIf="categoriasInv.length > 0">
+      <div class="table-columns">
+        <span class="table-tools-label">Ordenar por</span>
+        <label *ngFor="let c of categoriasInvTable.columns">
+          <input type="radio" name="cat-inv-sort" [checked]="categoriasInvTable.sortKey === c.key" (change)="categoriasInvTable.sortBy(c.key)" />
+          {{ c.label }}
+        </label>
+      </div>
+    </div>
+    <div class="cat-list">
+      <div class="cat-row" *ngFor="let c of categoriasInvOrdenadas">
+        <mat-icon>label</mat-icon>
+        <span>
+          {{ c.nombre }}
+          <small *ngIf="c.createdAt">Creado: {{ c.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
+          <small *ngIf="c.updatedAt">Modificado: {{ c.updatedAt | date:'dd/MM/yyyy HH:mm' }}</small>
+        </span>
+        <button mat-icon-button color="warn" type="button" (click)="eliminarCatInv(c.id)">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <div class="empty-state" *ngIf="categoriasInv.length===0" style="padding:24px">
+        <p>Sin categorías</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL CAJERO -->
+<div class="modal-overlay" *ngIf="modalCajero" (click)="modalCajero=false">
+  <div class="modal modal-sm" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Nuevo cajero</h3>
+      <button mat-icon-button type="button" (click)="modalCajero=false"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="modal-body">
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Nombre *</mat-label>
+        <input matInput [(ngModel)]="formCajero.nombre" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>PIN (mínimo 4 dígitos) *</mat-label>
+        <input matInput type="password" [(ngModel)]="formCajero.pin" maxlength="8" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="full-width" *ngIf="usaSucursales">
+        <mat-label>Sucursal</mat-label>
+        <mat-select [(ngModel)]="formCajero.sucursalId">
+          <mat-option [value]="null">Sin asignar</mat-option>
+          <mat-option *ngFor="let s of sucursales" [value]="s.id">{{ s.nombre }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="modal-footer">
+      <button mat-stroked-button type="button" (click)="modalCajero=false">Cancelar</button>
+      <button mat-raised-button color="primary" type="button"
+        [disabled]="!formCajero.nombre.trim() || formCajero.pin.length < 4 || cajerosLimitAlcanzado"
+        (click)="crearCajero()">
+        <mat-icon>save</mat-icon> Crear
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CAJA -->
+<div class="modal-overlay" *ngIf="modalCaja" (click)="modalCaja=false">
+  <div class="modal modal-sm" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Nueva caja</h3>
+      <button mat-icon-button type="button" (click)="modalCaja=false"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="modal-body">
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Nombre *</mat-label>
+        <input matInput [(ngModel)]="formCaja.nombre" placeholder="Ej. Caja 1" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="full-width" *ngIf="usaSucursales">
+        <mat-label>Sucursal</mat-label>
+        <mat-select [(ngModel)]="formCaja.sucursalId">
+          <mat-option [value]="null">Sin asignar</mat-option>
+          <mat-option *ngFor="let s of sucursales" [value]="s.id">{{ s.nombre }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="modal-footer">
+      <button mat-stroked-button type="button" (click)="modalCaja=false">Cancelar</button>
+      <button mat-raised-button color="primary" type="button" [disabled]="!formCaja.nombre.trim() || cajasLimitAlcanzado" (click)="crearCaja()">
+        <mat-icon>save</mat-icon> Crear
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: Tienda Online -->
+<ng-container *ngIf="tab==='tienda'">
+
+  <!-- Estado rápido -->
+  <div class="tienda-status-bar"
+       [class.activa]="tiendaConfig.activa"
+       [class.inactiva]="!tiendaConfig.activa">
+    <mat-icon>{{ tiendaConfig.activa ? 'public' : 'public_off' }}</mat-icon>
+    <span *ngIf="tiendaConfig.activa && tiendaConfig.slug">
+      Tu tienda está <strong>activa</strong> en
+      <a [href]="tiendaUrl" target="_blank" rel="noopener">{{ tiendaUrl }}</a>
+    </span>
+    <span *ngIf="!tiendaConfig.activa">
+      Tu tienda está <strong>inactiva</strong> — los clientes no podrán acceder.
+    </span>
+  </div>
+
+  <!-- Sección: Identificación -->
+  <div class="card">
+    <div class="card-title">Identificación de la tienda</div>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline">
+        <mat-label>Nombre de la tienda *</mat-label>
+        <input matInput [(ngModel)]="tiendaConfig.nombreTienda" placeholder="Ej. Farmacia Ibarra" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Slug (URL) *</mat-label>
+        <input matInput [(ngModel)]="tiendaConfig.slug"
+               placeholder="farmacia-ibarra"
+               (ngModelChange)="tiendaConfig.slug = $event.toLowerCase().replace(/[^a-z0-9\-]/g, '-')" />
+        <mat-hint>solo letras, números y guiones · 3-50 chars</mat-hint>
+      </mat-form-field>
+    </div>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Descripción</mat-label>
+      <textarea matInput [(ngModel)]="tiendaConfig.descripcion" rows="2"
+                placeholder="Breve descripción de tu tienda"></textarea>
+    </mat-form-field>
+
+    <!-- Sucursal ecommerce -->
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Sucursal / almacén de despacho *</mat-label>
+      <mat-select [(ngModel)]="tiendaConfig.sucursalId">
+        <mat-option [value]="null">— Selecciona —</mat-option>
+        <mat-option *ngFor="let s of sucursales" [value]="s.id">
+          {{ s.nombre }}
+          <span *ngIf="s.esCentroDistribucion" style="font-size:.75rem;color:var(--color-text-2)"> · CDC</span>
+          <span *ngIf="s.esEcommerce" style="font-size:.75rem;color:var(--color-blue)"> · ecommerce</span>
+        </mat-option>
+      </mat-select>
+      <mat-hint>El stock de esta sucursal se mostrará en el catálogo online</mat-hint>
+    </mat-form-field>
+
+    <!-- Estado -->
+    <div class="tienda-toggle-row">
+      <mat-slide-toggle [(ngModel)]="tiendaConfig.activa" color="primary">
+        Tienda activa y visible para clientes
+      </mat-slide-toggle>
+    </div>
+  </div>
+
+  <!-- Sección: Apariencia -->
+  <div class="card">
+    <div class="card-title">Apariencia</div>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline">
+        <mat-label>URL del logo</mat-label>
+        <input matInput [(ngModel)]="tiendaConfig.logoUrl" placeholder="https://..." />
+        <mat-hint>PNG o SVG · fondo transparente recomendado</mat-hint>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>URL del banner</mat-label>
+        <input matInput [(ngModel)]="tiendaConfig.bannerUrl" placeholder="https://..." />
+        <mat-hint>Imagen ancha para la cabecera (1200×400 px)</mat-hint>
+      </mat-form-field>
+    </div>
+
+    <div class="tienda-color-row">
+      <label class="tienda-color-label">Color primario</label>
+      <input type="color" [(ngModel)]="tiendaConfig.colorPrimario" class="tienda-color-input" />
+      <span class="tienda-color-hex">{{ tiendaConfig.colorPrimario }}</span>
+      <div class="tienda-color-preview"
+           [style.background]="tiendaConfig.colorPrimario"></div>
+    </div>
+
+    <!-- Logo preview -->
+    <div *ngIf="tiendaConfig.logoUrl" class="tienda-img-preview">
+      <img [src]="tiendaConfig.logoUrl" alt="Logo" (error)="tiendaConfig.logoUrl=''" />
+    </div>
+  </div>
+
+  <!-- Sección: Contacto -->
+  <div class="card">
+    <div class="card-title">Contacto y ubicación</div>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline">
+        <mat-label>WhatsApp</mat-label>
+        <input matInput [(ngModel)]="tiendaConfig.whatsApp" placeholder="502XXXXXXXX" />
+        <mat-hint>Número completo con código de país, sin + ni espacios</mat-hint>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Teléfono</mat-label>
+        <input matInput [(ngModel)]="tiendaConfig.telefono" placeholder="2222-3333" />
+      </mat-form-field>
+    </div>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline">
+        <mat-label>Email de contacto</mat-label>
+        <input matInput type="email" [(ngModel)]="tiendaConfig.email" placeholder="ventas@mitienda.com" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Dirección</mat-label>
+        <input matInput [(ngModel)]="tiendaConfig.direccion" placeholder="5a Av. 10-20, Zona 1" />
+      </mat-form-field>
+    </div>
+  </div>
+
+  <!-- Botón guardar -->
+  <div class="card-actions">
+    <button mat-raised-button color="primary" type="button"
+            [disabled]="tiendaSaving || !tiendaConfig.slug || !tiendaConfig.sucursalId || !tiendaConfig.nombreTienda"
+            (click)="guardarTienda()">
+      <mat-icon>{{ tiendaSaving ? 'hourglass_empty' : 'save' }}</mat-icon>
+      {{ tiendaSaving ? 'Guardando…' : 'Guardar tienda' }}
+    </button>
+    <a *ngIf="tiendaConfig.activa && tiendaConfig.slug"
+       [href]="tiendaUrl" target="_blank" rel="noopener"
+       mat-stroked-button style="margin-left:8px">
+      <mat-icon>open_in_new</mat-icon> Ver tienda
+    </a>
+  </div>
+
+</ng-container>
