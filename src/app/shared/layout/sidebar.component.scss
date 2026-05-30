@@ -14,7 +14,15 @@
     width: var(--sidebar-w-collapsed);
 
     .nav-item { justify-content: center; padding: 10px 0; }
-    .collapse-btn { margin-left: auto; }
+
+    // Centrar el botón toggle — cuando colapsado el padding+logo desbordan los 60px
+    .sidebar-logo {
+      justify-content: center;
+      padding: 16px 0;
+      gap: 0;
+    }
+    .logo-icon { display: none; }
+    .collapse-btn { margin: 0; }
   }
 }
 
