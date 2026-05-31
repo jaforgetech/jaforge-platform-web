@@ -8,6 +8,7 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { SucursalService } from '../../core/services/sucursal.service';
 import { PlanService } from '../../core/services/plan.service';
+import { LayoutService } from '../../core/services/layout.service';
 import { environment } from '../../../environments/environment';
 
 interface NavItem {
@@ -29,6 +30,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   auth = inject(AuthService);
   sucursalService = inject(SucursalService);
   planService = inject(PlanService);
+  layout = inject(LayoutService);
   private http = inject(HttpClient);
   private readonly API = environment.apiUrl;
 
