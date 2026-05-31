@@ -77,6 +77,30 @@ body {
   padding: 24px;
 }
 
+// ── RESPONSIVE MÓVIL (< 768px) ───────────────────────
+@media (max-width: 767px) {
+  // Ocultar sidebar en móvil
+  .shell-sidebar { display: none !important; }
+
+  // El content ocupa todo el ancho y deja espacio al bottom nav
+  .page-content {
+    padding: 16px 12px;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom) + 8px);
+  }
+
+  // Page header más compacto en móvil
+  .page-header {
+    margin-bottom: 12px;
+    h1 { font-size: 1rem !important; }
+    .page-sub { display: none; }
+  }
+}
+
+// ── DESKTOP: ocultar bottom nav ──────────────────────
+@media (min-width: 768px) {
+  .shell-bottom-nav { display: none !important; }
+}
+
 // ── PAGE HEADER (shared) ─────────────────────────────
 .page-header {
   display: flex;

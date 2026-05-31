@@ -1,0 +1,53 @@
+{
+  "name": "VendeApp",
+  "short_name": "VendeApp",
+  "description": "Sistema de punto de venta y tienda online",
+  "theme_color": "#1a237e",
+  "background_color": "#1a237e",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "start_url": "/dashboard",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Caja POS",
+      "short_name": "Caja",
+      "description": "Abrir punto de venta",
+      "url": "/caja",
+      "icons": [{ "src": "icons/icon-96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Pedidos Online",
+      "short_name": "Pedidos",
+      "description": "Ver pedidos de la tienda",
+      "url": "/pedidos-online",
+      "icons": [{ "src": "icons/icon-96.png", "sizes": "96x96" }]
+    }
+  ]
+}
