@@ -31,6 +31,7 @@ export const routes: Routes = [
       { path: 'ordenes-compra', canActivate: [allowRoles(['owner','admin','supervisor'])], loadComponent: () => import('./features/ordenes/ordenes-compra.component').then(m => m.OrdenesCompraComponent) },
       { path: 'reportes', canActivate: [allowRoles(['owner','admin'])], loadComponent: () => import('./features/reportes/reportes.component').then(m => m.ReportesComponent) },
       { path: 'pedidos-online', canActivate: [allowRoles(['owner','admin'])], loadComponent: () => import('./features/pedidos-online/pedidos-online.component').then(m => m.PedidosOnlineComponent) },
+      { path: 'carga-masiva', canActivate: [allowRoles(['owner','admin'])], loadComponent: () => import('./features/setup/setup.component').then(m => m.SetupComponent) },
       { path: 'configuracion', canActivate: [allowRoles(['owner','admin'])], loadComponent: () => import('./features/configuracion/configuracion.component').then(m => m.ConfiguracionComponent) },
     ]
   },
