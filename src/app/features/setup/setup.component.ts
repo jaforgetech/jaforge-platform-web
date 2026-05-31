@@ -766,7 +766,7 @@ export class SetupComponent {
         const wb   = XLSX.read(data, { type: 'array' });
 
         // ── Parsear Categorías ──
-        const catSheetName = wb.SheetNames.find(n =>
+        const catSheetName = wb.SheetNames.find((n: string) =>
           n.toLowerCase().startsWith('categ')) ?? '';
         const cats: CategoriaRow[] = [];
         if (catSheetName) {
@@ -785,7 +785,7 @@ export class SetupComponent {
         }
 
         // ── Parsear Productos ──
-        const prodSheetName = wb.SheetNames.find(n =>
+        const prodSheetName = wb.SheetNames.find((n: string) =>
           n.toLowerCase().startsWith('prod')) ?? '';
         const prods: ProductoRow[] = [];
         if (prodSheetName) {
