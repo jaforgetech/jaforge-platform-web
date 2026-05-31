@@ -4,8 +4,10 @@ import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import * as XLSX from 'xlsx';
 import { environment } from '../../../environments/environment';
+
+// SheetJS se carga desde CDN en index.html
+declare const XLSX: any;
 
 interface CategoriaRow { nombre: string; orden: number; _error?: string; }
 interface ProductoRow {
@@ -770,7 +772,7 @@ export class SetupComponent {
           n.toLowerCase().startsWith('categ')) ?? '';
         const cats: CategoriaRow[] = [];
         if (catSheetName) {
-          const rows = XLSX.utils.sheet_to_json<any[]>(
+          const rows = XLSX.utils.sheet_to_json(
             wb.Sheets[catSheetName], { header: 1, defval: '' });
           for (let i = 1; i < rows.length; i++) {
             const row    = rows[i];
@@ -789,7 +791,7 @@ export class SetupComponent {
           n.toLowerCase().startsWith('prod')) ?? '';
         const prods: ProductoRow[] = [];
         if (prodSheetName) {
-          const rows = XLSX.utils.sheet_to_json<any[]>(
+          const rows = XLSX.utils.sheet_to_json(
             wb.Sheets[prodSheetName], { header: 1, defval: '' });
           for (let i = 1; i < rows.length; i++) {
             const row       = rows[i];
