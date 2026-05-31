@@ -1,6 +1,41 @@
 :host { display: block; }
 
-// ── Tabs ────────────────────────────────────────────────────────
+// ── Vista tabs (Pedidos / Caja Online) ──────────────────────────────────────
+.vista-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 20px;
+  background: var(--color-surface-2);
+  border-radius: 10px;
+  padding: 4px;
+  width: fit-content;
+}
+
+.vista-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 20px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: .875rem;
+  font-weight: 500;
+  color: var(--color-text-2);
+  border-radius: 8px;
+  transition: all .15s;
+  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+
+  &.active {
+    background: var(--color-surface);
+    color: var(--color-primary);
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgba(0,0,0,.1);
+  }
+  &:hover:not(.active) { color: var(--color-text); }
+}
+
+// ── Estado tabs ──────────────────────────────────────────────────────────────
 .tabs-bar {
   display: flex;
   gap: 4px;
@@ -28,7 +63,7 @@
   &:hover:not(.active) { color: var(--color-text); background: var(--color-surface-2); border-radius: 6px 6px 0 0; }
 }
 
-// ── Grid de tarjetas ────────────────────────────────────────────
+// ── Grid de tarjetas ─────────────────────────────────────────────────────────
 .pedidos-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -78,6 +113,21 @@
   font-weight: 600;
   white-space: nowrap;
   mat-icon { font-size: 14px; width: 14px; height: 14px; }
+}
+
+// Botón flotante cobrar
+.cobrar-fab {
+  width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  line-height: 28px !important;
+  background: #10b981 !important;
+  color: #fff !important;
+  box-shadow: 0 2px 8px rgba(16,185,129,.35) !important;
+
+  mat-icon { font-size: 15px; width: 15px; height: 15px; }
+
+  &:hover { background: #059669 !important; }
 }
 
 .pedido-cliente {
@@ -139,7 +189,7 @@
   &.item-chip-more { color: var(--color-primary); font-weight: 600; }
 }
 
-// ── Paginación ──────────────────────────────────────────────────
+// ── Paginación ───────────────────────────────────────────────────────────────
 .paginacion {
   display: flex;
   align-items: center;
@@ -150,7 +200,7 @@
   color: var(--color-text-2);
 }
 
-// ── Empty / Loading ─────────────────────────────────────────────
+// ── Empty / Loading ──────────────────────────────────────────────────────────
 .loading-row {
   display: flex;
   justify-content: center;
@@ -170,7 +220,7 @@
   p { font-size: .95rem; max-width: 360px; margin: 0; }
 }
 
-// ── Banners ─────────────────────────────────────────────────────
+// ── Banners ──────────────────────────────────────────────────────────────────
 .error-banner {
   display: flex;
   align-items: center;
@@ -195,7 +245,7 @@
   margin-bottom: 12px;
 }
 
-// ── Modal detalle ───────────────────────────────────────────────
+// ── Modal base ───────────────────────────────────────────────────────────────
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -215,6 +265,8 @@
   max-height: 90vh;
   overflow-y: auto;
   box-shadow: 0 20px 60px rgba(0,0,0,.2);
+
+  &.modal--sm { max-width: 460px; }
 }
 
 .modal-header {
@@ -241,6 +293,7 @@
   gap: 20px;
 }
 
+// ── Modal detalle: secciones ─────────────────────────────────────────────────
 .detalle-seccion {
   display: flex;
   flex-direction: column;
@@ -271,7 +324,6 @@
   mat-icon { font-size: 16px; width: 16px; height: 16px; color: var(--color-text-2); }
 }
 
-// Tabla de productos del pedido
 .detalle-tabla {
   width: 100%;
   border-collapse: collapse;
@@ -303,7 +355,6 @@
   .total-valor { color: var(--color-primary); font-size: 1rem; }
 }
 
-// Selector de nuevo estado
 .estado-select-row {
   display: flex;
   align-items: center;
@@ -323,8 +374,6 @@
   mat-icon { font-size: 18px; width: 18px; height: 18px; }
 }
 
-
-// Badge estado de pago (PayU)
 .estado-pago-badge {
   display: inline-flex;
   align-items: center;
@@ -333,4 +382,270 @@
   font-size: .75rem;
   font-weight: 600;
   letter-spacing: .02em;
+}
+
+// Badges cobro en modal
+.cobro-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px 2px 6px;
+  border-radius: 20px;
+  font-size: .73rem;
+  font-weight: 600;
+  mat-icon { font-size: 13px; width: 13px; height: 13px; }
+
+  &--pagado  { background: #dcfce7; color: #166534; }
+  &--pendiente { background: #fef9c3; color: #92400e; }
+}
+
+// ── Sección registrar cobro (en modal de detalle) ─────────────────────────────
+.cobro-seccion {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+.cobro-aviso {
+  display: flex;
+  gap: 8px;
+  font-size: .85rem;
+  color: #166534;
+  mat-icon { font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; color: #16a34a; }
+}
+
+.cobro-btn {
+  background: #10b981 !important;
+  color: #fff !important;
+  mat-icon { margin-right: 4px; }
+}
+
+// ── Modal de cobro ────────────────────────────────────────────────────────────
+.cobro-modal-icon {
+  font-size: 28px;
+  width: 28px;
+  height: 28px;
+  color: #10b981;
+}
+
+.cobro-resumen {
+  background: var(--color-surface-2);
+  border-radius: 8px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cobro-resumen-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: .875rem;
+  color: var(--color-text);
+}
+
+.cobro-resumen-label {
+  color: var(--color-text-2);
+  font-size: .8rem;
+}
+
+.cobro-resumen-total {
+  border-top: 1px solid var(--color-border);
+  padding-top: 8px;
+  margin-top: 4px;
+  strong { font-size: 1.05rem; color: var(--color-primary); }
+}
+
+.cobro-modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+// ── Caja Online ───────────────────────────────────────────────────────────────
+.caja-filtros {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.caja-filtro-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.caja-filtro-label {
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--color-text-2);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.date-input {
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font-size: .875rem;
+  color: var(--color-text);
+  background: var(--color-surface-2);
+  cursor: pointer;
+  min-width: 150px;
+
+  &:focus { outline: none; border-color: var(--color-primary); }
+}
+
+// Tarjetas resumen
+.caja-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.caja-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+
+  &--efectivo {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    .caja-card-icon { background: #dcfce7; color: #16a34a; }
+    .caja-card-valor { color: #15803d; }
+  }
+  &--transferencia {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    .caja-card-icon { background: #dbeafe; color: #2563eb; }
+    .caja-card-valor { color: #1d4ed8; }
+  }
+  &--tarjeta {
+    background: #fdf4ff;
+    border-color: #e9d5ff;
+    .caja-card-icon { background: #f3e8ff; color: #7c3aed; }
+    .caja-card-valor { color: #6d28d9; }
+  }
+  &--total {
+    background: var(--color-primary-lt, #eff6ff);
+    border-color: var(--color-primary);
+    .caja-card-icon { background: var(--color-primary); color: #fff; }
+    .caja-card-valor { color: var(--color-primary); font-size: 1.2rem; }
+  }
+}
+
+.caja-card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  mat-icon { font-size: 22px; width: 22px; height: 22px; }
+}
+
+.caja-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.caja-card-label {
+  font-size: .75rem;
+  color: var(--color-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.caja-card-valor {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+// Tabla de cobros
+.caja-tabla-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  margin-bottom: 24px;
+}
+
+.caja-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .875rem;
+
+  th {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 2px solid var(--color-border);
+    background: var(--color-surface-2);
+    color: var(--color-text-2);
+    font-weight: 600;
+    font-size: .75rem;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--color-surface-2); }
+
+  .text-right { text-align: right; }
+}
+
+.cobro-numero {
+  font-family: monospace;
+  font-weight: 600;
+  font-size: .85rem;
+  color: var(--color-primary);
+}
+
+.cobro-total {
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.cobro-ref {
+  font-size: .8rem;
+  color: var(--color-text-2);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cobro-fecha {
+  font-size: .8rem;
+  white-space: nowrap;
+  color: var(--color-text-2);
+}
+
+.metodo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: .78rem;
+  mat-icon { font-size: 14px; width: 14px; height: 14px; }
 }

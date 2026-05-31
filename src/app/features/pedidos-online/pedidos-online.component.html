@@ -1,4 +1,6 @@
-<!-- Modal detalle -->
+<!-- ══════════════════════════════════════════════════════════════════════════
+     Modal: Detalle de pedido
+     ══════════════════════════════════════════════════════════════════════════ -->
 <div class="modal-overlay" *ngIf="pedidoSeleccionado" (click)="cerrarDetalle()">
   <div class="modal" (click)="$event.stopPropagation()">
 
@@ -10,6 +12,15 @@
               [style.color]="estadoMeta(pedidoSeleccionado.estado).color">
           <mat-icon>{{ estadoMeta(pedidoSeleccionado.estado).icon }}</mat-icon>
           {{ estadoMeta(pedidoSeleccionado.estado).label }}
+        </span>
+        <!-- Badge cobro -->
+        <span class="cobro-badge cobro-badge--pagado"
+              *ngIf="pedidoSeleccionado.estadoPago === 'aprobado'">
+          <mat-icon>check_circle</mat-icon> Cobrado
+        </span>
+        <span class="cobro-badge cobro-badge--pendiente"
+              *ngIf="puedeCobrar(pedidoSeleccionado)">
+          <mat-icon>pending</mat-icon> Sin cobrar
         </span>
       </div>
       <button mat-icon-button type="button" (click)="cerrarDetalle()">
@@ -46,7 +57,6 @@
             <mat-icon>payment</mat-icon>
             <span>{{ metodoPago(pedidoSeleccionado.metodoPago) }}</span>
           </div>
-          <!-- Estado de pago PayU -->
           <div class="detalle-item" *ngIf="estadoPagoMeta(pedidoSeleccionado.estadoPago) as ep">
             <mat-icon>credit_score</mat-icon>
             <span class="estado-pago-badge"
@@ -95,6 +105,23 @@
         </table>
       </div>
 
+      <!-- ── Registrar Cobro ── -->
+      <div class="detalle-seccion cobro-seccion"
+           *ngIf="puedeCobrar(pedidoSeleccionado)">
+        <div class="detalle-seccion-titulo">Cobro manual</div>
+        <div class="cobro-aviso">
+          <mat-icon>info</mat-icon>
+          <span>Este pedido de <strong>{{ metodoPago(pedidoSeleccionado.metodoPago) }}</strong>
+            aún no tiene cobro registrado. Confírmalo una vez recibido el pago.</span>
+        </div>
+        <button mat-raised-button class="cobro-btn"
+                type="button"
+                (click)="abrirCobroModal(pedidoSeleccionado)">
+          <mat-icon>check_circle</mat-icon>
+          Registrar cobro
+        </button>
+      </div>
+
       <!-- Cambiar estado -->
       <div class="detalle-seccion" *ngIf="siguientesEstados(pedidoSeleccionado.estado).length > 0">
         <div class="detalle-seccion-titulo">Actualizar estado</div>
@@ -133,7 +160,69 @@
   </div>
 </div>
 
-<!-- Cabecera -->
+<!-- ══════════════════════════════════════════════════════════════════════════
+     Modal: Registrar Cobro
+     ══════════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="cobroModal" (click)="cerrarCobroModal()">
+  <div class="modal modal--sm" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title-row">
+        <mat-icon class="cobro-modal-icon">payments</mat-icon>
+        <h3>Registrar cobro</h3>
+      </div>
+      <button mat-icon-button type="button" (click)="cerrarCobroModal()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="cobro-resumen">
+        <div class="cobro-resumen-row">
+          <span class="cobro-resumen-label">Pedido</span>
+          <strong>{{ cobroModal.pedido.numero }}</strong>
+        </div>
+        <div class="cobro-resumen-row">
+          <span class="cobro-resumen-label">Cliente</span>
+          <span>{{ cobroModal.pedido.nombreCliente }}</span>
+        </div>
+        <div class="cobro-resumen-row">
+          <span class="cobro-resumen-label">Método</span>
+          <span>{{ metodoPago(cobroModal.pedido.metodoPago) }}</span>
+        </div>
+        <div class="cobro-resumen-row cobro-resumen-total">
+          <span class="cobro-resumen-label">Total</span>
+          <strong>{{ formatMoneda(cobroModal.pedido.total) }}</strong>
+        </div>
+      </div>
+
+      <!-- Referencia opcional (útil para transferencias) -->
+      <mat-form-field appearance="outline" style="width:100%">
+        <mat-label>Referencia de pago (opcional)</mat-label>
+        <input matInput [(ngModel)]="cobroModal.referencia"
+               placeholder="Ej: No. de transferencia, recibo, etc."
+               maxlength="100" />
+        <mat-hint>Para transferencias: número de comprobante</mat-hint>
+      </mat-form-field>
+
+      <div class="cobro-modal-actions">
+        <button mat-stroked-button type="button" (click)="cerrarCobroModal()"
+                [disabled]="registrandoCobro">
+          Cancelar
+        </button>
+        <button mat-raised-button class="cobro-btn" type="button"
+                (click)="confirmarCobro()"
+                [disabled]="registrandoCobro">
+          <mat-icon>{{ registrandoCobro ? 'hourglass_empty' : 'check_circle' }}</mat-icon>
+          {{ registrandoCobro ? 'Registrando…' : 'Confirmar cobro' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     Cabecera de página
+     ══════════════════════════════════════════════════════════════════════════ -->
 <div class="page-header">
   <div class="page-header-left">
     <div class="page-icon"><mat-icon>storefront</mat-icon></div>
@@ -142,7 +231,7 @@
       <div class="page-sub">Pedidos recibidos desde la tienda online</div>
     </div>
   </div>
-  <button mat-stroked-button type="button" (click)="cargar()">
+  <button mat-stroked-button type="button" (click)="vistaActiva === 'caja' ? cargarCaja() : cargar()">
     <mat-icon>refresh</mat-icon> Actualizar
   </button>
 </div>
@@ -156,92 +245,255 @@
   <mat-icon>check_circle</mat-icon> {{ success }}
 </div>
 
-<!-- Tabs de estado -->
-<div class="tabs-bar">
-  <button *ngFor="let t of tabs"
-          type="button" class="tab-btn"
-          [class.active]="filtroEstado === t.key"
-          (click)="setFiltro(t.key)">
-    <mat-icon>{{ t.icon }}</mat-icon> {{ t.label }}
+<!-- ── Tabs de vista principal ────────────────────────────────────────────── -->
+<div class="vista-tabs">
+  <button type="button" class="vista-tab"
+          [class.active]="vistaActiva === 'pedidos'"
+          (click)="setVista('pedidos')">
+    <mat-icon>list_alt</mat-icon> Pedidos
+  </button>
+  <button type="button" class="vista-tab"
+          [class.active]="vistaActiva === 'caja'"
+          (click)="setVista('caja')">
+    <mat-icon>account_balance_wallet</mat-icon> Caja Online
   </button>
 </div>
 
-<!-- Cargando -->
-<div class="loading-row" *ngIf="loading">
-  <mat-spinner diameter="36"></mat-spinner>
-</div>
+<!-- ══════════════════════════════════════════════════════════════════════════
+     VISTA: PEDIDOS
+     ══════════════════════════════════════════════════════════════════════════ -->
+<ng-container *ngIf="vistaActiva === 'pedidos'">
 
-<!-- Sin pedidos -->
-<div class="empty-state" *ngIf="!loading && pedidos.length === 0">
-  <mat-icon>inbox</mat-icon>
-  <p *ngIf="filtroEstado === 'todos'">Aún no hay pedidos online. Comparte tu tienda para empezar a recibir pedidos.</p>
-  <p *ngIf="filtroEstado !== 'todos'">No hay pedidos con estado "<strong>{{ estadoMeta(filtroEstado).label }}</strong>".</p>
-</div>
-
-<!-- Tarjetas de pedidos -->
-<div class="pedidos-grid" *ngIf="!loading && pedidos.length > 0">
-  <div class="pedido-card" *ngFor="let p of pedidos" (click)="abrirDetalle(p)">
-
-    <div class="pedido-card-top">
-      <span class="pedido-numero">{{ p.numero }}</span>
-      <span class="estado-badge"
-            [style.background]="estadoMeta(p.estado).color + '22'"
-            [style.color]="estadoMeta(p.estado).color">
-        <mat-icon>{{ estadoMeta(p.estado).icon }}</mat-icon>
-        {{ estadoMeta(p.estado).label }}
-      </span>
-    </div>
-
-    <div class="pedido-cliente">
-      <mat-icon>person</mat-icon> {{ p.nombreCliente }}
-    </div>
-
-    <div class="pedido-meta">
-      <span>
-        <mat-icon>{{ p.tipoEntrega === 'domicilio' ? 'local_shipping' : 'store' }}</mat-icon>
-        {{ tipoEntrega(p.tipoEntrega) }}
-      </span>
-      <span>
-        <mat-icon>payment</mat-icon>
-        {{ metodoPago(p.metodoPago) }}
-      </span>
-      <!-- Badge estado de pago (solo pedidos con tarjeta) -->
-      <span *ngIf="estadoPagoMeta(p.estadoPago) as ep"
-            class="estado-pago-badge"
-            [style.color]="ep.color"
-            [style.background]="ep.bg">
-        {{ ep.label }}
-      </span>
-    </div>
-
-    <div class="pedido-footer">
-      <span class="pedido-total">{{ formatMoneda(p.total) }}</span>
-      <span class="pedido-fecha">{{ formatFecha(p.createdAt) }}</span>
-    </div>
-
-    <div class="pedido-items-resumen">
-      <span *ngFor="let d of p.detalles.slice(0,3)" class="item-chip">
-        {{ d.nombre }} ×{{ d.cantidad }}
-      </span>
-      <span *ngIf="p.detalles.length > 3" class="item-chip item-chip-more">
-        +{{ p.detalles.length - 3 }} más
-      </span>
-    </div>
-
+  <!-- Tabs de estado -->
+  <div class="tabs-bar">
+    <button *ngFor="let t of tabs"
+            type="button" class="tab-btn"
+            [class.active]="filtroEstado === t.key"
+            (click)="setFiltro(t.key)">
+      <mat-icon>{{ t.icon }}</mat-icon> {{ t.label }}
+    </button>
   </div>
-</div>
 
-<!-- Paginación -->
-<div class="paginacion" *ngIf="!loading && totalPaginas > 1">
-  <button mat-stroked-button type="button"
-          [disabled]="pagina <= 1"
-          (click)="irPagina(pagina - 1)">
-    <mat-icon>chevron_left</mat-icon>
-  </button>
-  <span>Página {{ pagina }} de {{ totalPaginas }} · {{ total }} pedidos</span>
-  <button mat-stroked-button type="button"
-          [disabled]="pagina >= totalPaginas"
-          (click)="irPagina(pagina + 1)">
-    <mat-icon>chevron_right</mat-icon>
-  </button>
-</div>
+  <!-- Cargando -->
+  <div class="loading-row" *ngIf="loading">
+    <mat-spinner diameter="36"></mat-spinner>
+  </div>
+
+  <!-- Sin pedidos -->
+  <div class="empty-state" *ngIf="!loading && pedidos.length === 0">
+    <mat-icon>inbox</mat-icon>
+    <p *ngIf="filtroEstado === 'todos'">Aún no hay pedidos online. Comparte tu tienda para empezar a recibir pedidos.</p>
+    <p *ngIf="filtroEstado !== 'todos'">No hay pedidos con estado "<strong>{{ estadoMeta(filtroEstado).label }}</strong>".</p>
+  </div>
+
+  <!-- Tarjetas de pedidos -->
+  <div class="pedidos-grid" *ngIf="!loading && pedidos.length > 0">
+    <div class="pedido-card" *ngFor="let p of pedidos" (click)="abrirDetalle(p)">
+
+      <div class="pedido-card-top">
+        <span class="pedido-numero">{{ p.numero }}</span>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <span class="estado-badge"
+                [style.background]="estadoMeta(p.estado).color + '22'"
+                [style.color]="estadoMeta(p.estado).color">
+            <mat-icon>{{ estadoMeta(p.estado).icon }}</mat-icon>
+            {{ estadoMeta(p.estado).label }}
+          </span>
+          <!-- Botón cobrar en tarjeta si no cobrado -->
+          <button *ngIf="puedeCobrar(p)"
+                  mat-mini-fab class="cobrar-fab"
+                  matTooltip="Registrar cobro"
+                  type="button"
+                  (click)="abrirCobroModal(p, $event)">
+            <mat-icon>payments</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="pedido-cliente">
+        <mat-icon>person</mat-icon> {{ p.nombreCliente }}
+      </div>
+
+      <div class="pedido-meta">
+        <span>
+          <mat-icon>{{ p.tipoEntrega === 'domicilio' ? 'local_shipping' : 'store' }}</mat-icon>
+          {{ tipoEntrega(p.tipoEntrega) }}
+        </span>
+        <span>
+          <mat-icon>payment</mat-icon>
+          {{ metodoPago(p.metodoPago) }}
+        </span>
+        <span *ngIf="estadoPagoMeta(p.estadoPago) as ep"
+              class="estado-pago-badge"
+              [style.color]="ep.color"
+              [style.background]="ep.bg">
+          {{ ep.label }}
+        </span>
+      </div>
+
+      <div class="pedido-footer">
+        <span class="pedido-total">{{ formatMoneda(p.total) }}</span>
+        <span class="pedido-fecha">{{ formatFecha(p.createdAt) }}</span>
+      </div>
+
+      <div class="pedido-items-resumen">
+        <span *ngFor="let d of p.detalles.slice(0,3)" class="item-chip">
+          {{ d.nombre }} ×{{ d.cantidad }}
+        </span>
+        <span *ngIf="p.detalles.length > 3" class="item-chip item-chip-more">
+          +{{ p.detalles.length - 3 }} más
+        </span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Paginación -->
+  <div class="paginacion" *ngIf="!loading && totalPaginas > 1">
+    <button mat-stroked-button type="button"
+            [disabled]="pagina <= 1"
+            (click)="irPagina(pagina - 1)">
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <span>Página {{ pagina }} de {{ totalPaginas }} · {{ total }} pedidos</span>
+    <button mat-stroked-button type="button"
+            [disabled]="pagina >= totalPaginas"
+            (click)="irPagina(pagina + 1)">
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+  </div>
+
+</ng-container>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     VISTA: CAJA ONLINE
+     ══════════════════════════════════════════════════════════════════════════ -->
+<ng-container *ngIf="vistaActiva === 'caja'">
+
+  <!-- Filtro de fechas -->
+  <div class="caja-filtros">
+    <div class="caja-filtro-grupo">
+      <label class="caja-filtro-label">Desde</label>
+      <input type="date" class="date-input"
+             [(ngModel)]="cajaDesde"
+             (change)="cargarCaja()" />
+    </div>
+    <div class="caja-filtro-grupo">
+      <label class="caja-filtro-label">Hasta</label>
+      <input type="date" class="date-input"
+             [(ngModel)]="cajaHasta"
+             (change)="cargarCaja()" />
+    </div>
+    <button mat-stroked-button type="button" (click)="cargarCaja()">
+      <mat-icon>search</mat-icon> Buscar
+    </button>
+  </div>
+
+  <!-- Cargando caja -->
+  <div class="loading-row" *ngIf="loadingCaja">
+    <mat-spinner diameter="36"></mat-spinner>
+  </div>
+
+  <!-- Contenido caja -->
+  <ng-container *ngIf="!loadingCaja && cajaResumen">
+
+    <!-- Tarjetas resumen -->
+    <div class="caja-cards">
+      <div class="caja-card caja-card--efectivo">
+        <div class="caja-card-icon">
+          <mat-icon>payments</mat-icon>
+        </div>
+        <div class="caja-card-info">
+          <div class="caja-card-label">Efectivo</div>
+          <div class="caja-card-valor">{{ formatMoneda(cajaResumen.totalEfectivo) }}</div>
+        </div>
+      </div>
+
+      <div class="caja-card caja-card--transferencia">
+        <div class="caja-card-icon">
+          <mat-icon>account_balance</mat-icon>
+        </div>
+        <div class="caja-card-info">
+          <div class="caja-card-label">Transferencia</div>
+          <div class="caja-card-valor">{{ formatMoneda(cajaResumen.totalTransferencia) }}</div>
+        </div>
+      </div>
+
+      <div class="caja-card caja-card--tarjeta">
+        <div class="caja-card-icon">
+          <mat-icon>credit_card</mat-icon>
+        </div>
+        <div class="caja-card-info">
+          <div class="caja-card-label">Tarjeta (PayU)</div>
+          <div class="caja-card-valor">{{ formatMoneda(cajaResumen.totalTarjeta) }}</div>
+        </div>
+      </div>
+
+      <div class="caja-card caja-card--total">
+        <div class="caja-card-icon">
+          <mat-icon>account_balance_wallet</mat-icon>
+        </div>
+        <div class="caja-card-info">
+          <div class="caja-card-label">Total cobrado · {{ cajaResumen.cantidad }} pedidos</div>
+          <div class="caja-card-valor">{{ formatMoneda(cajaResumen.totalGeneral) }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sin cobros -->
+    <div class="empty-state" *ngIf="cajaResumen.cobros.length === 0">
+      <mat-icon>receipt_long</mat-icon>
+      <p>No hay cobros registrados en el período seleccionado.</p>
+    </div>
+
+    <!-- Tabla de cobros -->
+    <div class="caja-tabla-wrap" *ngIf="cajaResumen.cobros.length > 0">
+      <table class="caja-tabla">
+        <thead>
+          <tr>
+            <th>Pedido</th>
+            <th>Cliente</th>
+            <th>Método</th>
+            <th class="text-right">Total</th>
+            <th>Referencia</th>
+            <th>Fecha cobro</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of cajaResumen.cobros">
+            <td>
+              <span class="cobro-numero">{{ c.numero }}</span>
+            </td>
+            <td>{{ c.nombreCliente }}</td>
+            <td>
+              <span class="metodo-chip">
+                <mat-icon>{{ metodoPagoIcono(c.metodoPago) }}</mat-icon>
+                {{ metodoPago(c.metodoPago) }}
+              </span>
+            </td>
+            <td class="text-right cobro-total">{{ formatMoneda(c.total) }}</td>
+            <td class="cobro-ref">{{ c.referenciaPago || '—' }}</td>
+            <td class="cobro-fecha">{{ formatFecha(c.fechaCobro) }}</td>
+            <td>
+              <span class="estado-badge"
+                    [style.background]="estadoMeta(c.estado).color + '22'"
+                    [style.color]="estadoMeta(c.estado).color">
+                <mat-icon>{{ estadoMeta(c.estado).icon }}</mat-icon>
+                {{ estadoMeta(c.estado).label }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </ng-container>
+
+  <!-- Sin datos aún -->
+  <div class="empty-state" *ngIf="!loadingCaja && !cajaResumen">
+    <mat-icon>account_balance_wallet</mat-icon>
+    <p>Selecciona un período y presiona Buscar.</p>
+  </div>
+
+</ng-container>

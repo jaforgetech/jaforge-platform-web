@@ -7,8 +7,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { environment } from '../../../environments/environment';
+
+// ── Interfaces ──────────────────────────────────────────────────────────────
 
 interface DetallePedido { nombre: string; precio: number; cantidad: number; subtotal: number; }
 interface PedidoDto {
@@ -23,7 +26,22 @@ interface PedidoDto {
 }
 interface PagedPedidos { total: number; pagina: number; porPagina: number; items: PedidoDto[]; }
 
+interface CobroDto {
+  id: number; numero: string; nombreCliente: string;
+  metodoPago: string; total: number; referenciaPago?: string | null;
+  fechaCobro: string; estado: string;
+}
+interface CajaOnlineResumen {
+  desde: string; hasta: string;
+  totalEfectivo: number; totalTransferencia: number;
+  totalTarjeta: number; totalGeneral: number;
+  cantidad: number; cobros: CobroDto[];
+}
+
+// ── Constantes ──────────────────────────────────────────────────────────────
+
 type EstadoFiltro = 'todos' | 'pendiente' | 'confirmado' | 'en_preparacion' | 'listo' | 'entregado' | 'cancelado';
+type VistaActiva = 'pedidos' | 'caja';
 
 const ESTADOS_VALIDOS = ['pendiente','confirmado','en_preparacion','listo','entregado','cancelado'];
 
@@ -54,13 +72,19 @@ const TIPO_ENTREGA_LABEL: Record<string, string> = {
   recoger_tienda:  'Retiro en tienda',
 };
 
+function hoy(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// ── Componente ───────────────────────────────────────────────────────────────
+
 @Component({
   selector: 'app-pedidos-online',
   standalone: true,
   imports: [
     CommonModule, FormsModule,
     MatIconModule, MatButtonModule,
-    MatSelectModule, MatFormFieldModule,
+    MatSelectModule, MatFormFieldModule, MatInputModule,
     MatProgressSpinnerModule,
   ],
   templateUrl: './pedidos-online.component.html',
@@ -75,7 +99,10 @@ export class PedidosOnlineComponent implements OnInit {
   error = '';
   success = '';
 
-  // Lista
+  // Vista activa
+  vistaActiva: VistaActiva = 'pedidos';
+
+  // ── Lista de pedidos ──────────────────────────────────────────────────────
   pedidos: PedidoDto[] = [];
   total = 0;
   pagina = 1;
@@ -90,6 +117,17 @@ export class PedidosOnlineComponent implements OnInit {
   readonly estadosMeta = ESTADO_META;
   readonly estadosValidos = ESTADOS_VALIDOS;
 
+  // ── Modal Registrar Cobro ─────────────────────────────────────────────────
+  cobroModal: { pedido: PedidoDto; referencia: string } | null = null;
+  registrandoCobro = false;
+
+  // ── Caja Online ───────────────────────────────────────────────────────────
+  loadingCaja = false;
+  cajaResumen: CajaOnlineResumen | null = null;
+  cajaDesde: string = hoy();
+  cajaHasta: string = hoy();
+
+  // ── Tabs ──────────────────────────────────────────────────────────────────
   get tabs(): { key: EstadoFiltro; label: string; icon: string }[] {
     return [
       { key: 'todos',          label: 'Todos',          icon: 'list' },
@@ -106,6 +144,16 @@ export class PedidosOnlineComponent implements OnInit {
 
   async ngOnInit() { await this.cargar(); }
 
+  // ── Vista ─────────────────────────────────────────────────────────────────
+  async setVista(v: VistaActiva) {
+    this.vistaActiva = v;
+    if (v === 'caja' && !this.cajaResumen) {
+      await this.cargarCaja();
+    }
+    this.cdr.detectChanges();
+  }
+
+  // ── Pedidos ───────────────────────────────────────────────────────────────
   async cargar() {
     this.loading = true;
     this.error = '';
@@ -161,14 +209,12 @@ export class PedidosOnlineComponent implements OnInit {
           { estado: this.nuevoEstado }
         )
       );
-      // Actualizar en lista local
       this.pedidoSeleccionado.estado = res.estado;
       this.pedidos = this.pedidos.map(p =>
         p.id === res.id ? { ...p, estado: res.estado } : p
       );
       this.success = `Pedido ${res.numero} → ${this.estadoMeta(res.estado).label}`;
       setTimeout(() => { this.success = ''; this.cdr.detectChanges(); }, 3000);
-      // Si filtramos por estado, recargar para que desaparezca
       if (this.filtroEstado !== 'todos') await this.cargar();
     } catch (e: any) {
       this.error = e?.error?.message ?? 'Error actualizando estado';
@@ -177,6 +223,87 @@ export class PedidosOnlineComponent implements OnInit {
       this.cdr.detectChanges();
     }
   }
+
+  // ── Registrar Cobro ───────────────────────────────────────────────────────
+
+  /** Determina si un pedido puede cobrar manualmente */
+  puedeCobrar(p: PedidoDto): boolean {
+    return p.metodoPago !== 'tarjeta'
+      && p.estadoPago !== 'aprobado'
+      && p.estado !== 'cancelado';
+  }
+
+  abrirCobroModal(p: PedidoDto, event?: Event) {
+    event?.stopPropagation();
+    this.cobroModal = { pedido: p, referencia: '' };
+    this.cdr.detectChanges();
+  }
+
+  cerrarCobroModal() {
+    this.cobroModal = null;
+    this.cdr.detectChanges();
+  }
+
+  async confirmarCobro() {
+    if (!this.cobroModal) return;
+    this.registrandoCobro = true;
+    try {
+      const pedidoId = this.cobroModal.pedido.id;
+      const ref = this.cobroModal.referencia?.trim() || null;
+
+      await firstValueFrom(
+        this.http.patch<any>(
+          `${this.API}/tienda/admin/pedidos/${pedidoId}/registrar-cobro`,
+          { referencia: ref }
+        )
+      );
+
+      // Actualizar el pedido local
+      const actualizar = (p: PedidoDto) =>
+        p.id === pedidoId ? { ...p, estadoPago: 'aprobado' } : p;
+      this.pedidos = this.pedidos.map(actualizar);
+      if (this.pedidoSeleccionado?.id === pedidoId) {
+        this.pedidoSeleccionado = { ...this.pedidoSeleccionado, estadoPago: 'aprobado' };
+      }
+
+      this.success = `Cobro registrado para pedido ${this.cobroModal.pedido.numero}`;
+      setTimeout(() => { this.success = ''; this.cdr.detectChanges(); }, 4000);
+      this.cerrarCobroModal();
+
+      // Refrescar caja si está visible
+      if (this.vistaActiva === 'caja') await this.cargarCaja();
+    } catch (e: any) {
+      this.error = e?.error?.message ?? 'Error registrando cobro';
+      this.cdr.detectChanges();
+    } finally {
+      this.registrandoCobro = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  // ── Caja Online ───────────────────────────────────────────────────────────
+
+  async cargarCaja() {
+    this.loadingCaja = true;
+    this.error = '';
+    try {
+      const params: Record<string, string> = {
+        desde: this.cajaDesde,
+        hasta: this.cajaHasta,
+      };
+      const res = await firstValueFrom(
+        this.http.get<CajaOnlineResumen>(`${this.API}/tienda/admin/caja-online`, { params })
+      );
+      this.cajaResumen = res;
+    } catch (e: any) {
+      this.error = e?.error?.message ?? 'Error cargando caja online';
+    } finally {
+      this.loadingCaja = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
 
   estadoMeta(e: string) {
     return ESTADO_META[e] ?? { label: e, color: '#6b7280', icon: 'help' };
@@ -189,6 +316,7 @@ export class PedidosOnlineComponent implements OnInit {
   }
 
   formatFecha(iso: string): string {
+    if (!iso) return '';
     const d = new Date(iso);
     return d.toLocaleDateString('es-GT', {
       day: '2-digit', month: '2-digit', year: 'numeric',
@@ -197,7 +325,16 @@ export class PedidosOnlineComponent implements OnInit {
   }
 
   formatMoneda(n: number): string {
-    return 'Q ' + n.toFixed(2);
+    return 'Q ' + (n ?? 0).toFixed(2);
+  }
+
+  metodoPagoIcono(m: string): string {
+    const map: Record<string, string> = {
+      efectivo_entrega: 'payments',
+      transferencia:    'account_balance',
+      tarjeta:          'credit_card',
+    };
+    return map[m] ?? 'payment';
   }
 
   siguientesEstados(actual: string): string[] {
