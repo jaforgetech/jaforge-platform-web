@@ -121,8 +121,7 @@ export class ConfiguracionComponent implements OnInit {
   get tiendaUrl(): string {
     const slug = this.tiendaConfig.slug?.trim();
     if (!slug) return '';
-    // Use the storefront domain or fallback to API host for preview
-    return `https://tienda.vendeapp.com/${slug}`;
+    return `${window.location.origin}/tienda/${slug}`;
   }
 
   async ngOnInit() {
