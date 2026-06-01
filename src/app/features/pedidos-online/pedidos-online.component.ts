@@ -298,6 +298,11 @@ export class PedidosOnlineComponent implements OnInit {
     }
   }
 
+  // ── Pedidos de domicilio listos para ruta (excluye recoger_tienda) ───────
+  get pedidosParaRuta(): PedidoDto[] {
+    return this.pedidos.filter(p => p.tipoEntrega !== 'recoger_tienda');
+  }
+
   // ── Despachar pedido (listo → en_ruta + imprimir ticket) ─────────────────
   async despacharPedido(p: PedidoDto) {
     this.guardandoEstado = true;
@@ -580,9 +585,54 @@ export class PedidosOnlineComponent implements OnInit {
     if (w) { w.document.write(html); w.document.close(); }
   }
 
-  /** Imprime manifiesto de ruta + tickets individuales de todos los pedidos en la lista */
-  imprimirManifiestoRuta(lista?: PedidoDto[]) {
-    const pedidos = lista ?? this.pedidos;
+  /**
+   * Asignar rutas: agrupa los pedidos de domicilio por repartidor asignado
+   * y abre un documento de impresión por cada repartidor.
+   */
+  asignarRutas() {
+    const pedidosDomicilio = this.pedidosParaRuta;
+    if (!pedidosDomicilio.length) return;
+
+    // Agrupar por repartidor
+    const grupos = new Map<number, { nombre: string; pedidos: PedidoDto[] }>();
+    const sinAsignar: PedidoDto[] = [];
+
+    for (const p of pedidosDomicilio) {
+      if (!p.repartidorId) {
+        sinAsignar.push(p);
+      } else {
+        if (!grupos.has(p.repartidorId)) {
+          grupos.set(p.repartidorId, {
+            nombre: p.repartidorNombre ?? `Repartidor ${p.repartidorId}`,
+            pedidos: []
+          });
+        }
+        grupos.get(p.repartidorId)!.pedidos.push(p);
+      }
+    }
+
+    if (grupos.size === 0) {
+      this.error = 'Asigna al menos un repartidor a los pedidos antes de generar las rutas.';
+      setTimeout(() => { this.error = ''; this.cdr.detectChanges(); }, 5000);
+      return;
+    }
+
+    // Imprimir un documento por repartidor
+    for (const [, grupo] of grupos) {
+      this._imprimirDocumentoRuta(grupo.nombre, grupo.pedidos);
+    }
+
+    if (sinAsignar.length > 0) {
+      this.success = `${grupos.size} ruta(s) generadas · ${sinAsignar.length} pedido(s) sin repartidor omitidos.`;
+    } else {
+      this.success = `${grupos.size} ruta(s) generadas correctamente.`;
+    }
+    setTimeout(() => { this.success = ''; this.cdr.detectChanges(); }, 5000);
+    this.cdr.detectChanges();
+  }
+
+  /** Genera e imprime un documento (manifiesto + tickets) para un repartidor específico */
+  private _imprimirDocumentoRuta(repartidorNombre: string, pedidos: PedidoDto[]) {
     if (!pedidos.length) return;
 
     const fechaStr = new Date().toLocaleDateString('es-GT', {
@@ -599,14 +649,9 @@ export class PedidosOnlineComponent implements OnInit {
           ${p.nombreCliente}
           ${p.telefonoCliente ? `<br><small style="color:#6b7280">${p.telefonoCliente}</small>` : ''}
         </td>
-        <td>
-          ${p.tipoEntrega === 'domicilio'
-            ? (p.direccionEntrega ?? '—')
-            : '<span style="color:#059669">📍 Retiro en tienda</span>'}
-        </td>
+        <td>${p.direccionEntrega ?? '—'}</td>
         <td style="text-align:right;font-weight:bold">Q ${p.total.toFixed(2)}</td>
         <td>${METODO_PAGO_LABEL[p.metodoPago] ?? p.metodoPago}</td>
-        <td>${p.repartidorNombre ?? '—'}</td>
         <td style="min-width:130px">___________________________</td>
       </tr>`).join('');
 
@@ -618,60 +663,64 @@ export class PedidosOnlineComponent implements OnInit {
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Manifiesto de Ruta — ${this.nombreTienda}</title>
+  <title>Ruta ${repartidorNombre} — ${this.nombreTienda}</title>
   <style>
-    /* ── Base ── */
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, sans-serif; font-size: 12px; color: #111; padding: 20px; }
 
     /* ── Manifiesto ── */
-    .manifest { max-width: 1100px; margin: 0 auto 0; }
-    .manifest-header { text-align: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #111; }
+    .manifest { max-width: 1100px; margin: 0 auto; }
+    .manifest-header {
+      text-align: center; margin-bottom: 24px;
+      padding-bottom: 16px; border-bottom: 2px solid #111;
+    }
     .manifest-header h1 { font-size: 22px; font-weight: bold; }
-    .manifest-header h2 { font-size: 15px; color: #374151; margin-top: 6px; }
+    .manifest-header h2 { font-size: 16px; color: #0369a1; margin-top: 6px; }
     .manifest-header p  { font-size: 11px; color: #6b7280; margin-top: 4px; }
+    .rep-badge {
+      display: inline-block;
+      background: #dbeafe; color: #1d4ed8;
+      border: 1px solid #93c5fd;
+      border-radius: 6px; padding: 4px 14px;
+      font-size: 13px; font-weight: 700; margin-top: 8px;
+    }
     .manifest table { width: 100%; border-collapse: collapse; margin-top: 8px; }
     .manifest th {
       background: #f3f4f6; font-weight: 600; text-align: left;
       padding: 8px 10px; border: 1px solid #e5e7eb;
-      font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: #374151;
+      font-size: 10px; text-transform: uppercase;
+      letter-spacing: .05em; color: #374151;
     }
-    .manifest td { padding: 7px 10px; border: 1px solid #e5e7eb; vertical-align: top; font-size: 11px; }
+    .manifest td { padding: 8px 10px; border: 1px solid #e5e7eb; vertical-align: top; font-size: 11px; }
     .manifest tr:nth-child(even) td { background: #f9fafb; }
     .manifest-total {
       margin-top: 14px; text-align: right;
       font-size: 14px; font-weight: bold;
-      padding: 10px 14px; background: #f3f4f6;
-      border-radius: 6px; border: 1px solid #e5e7eb;
+      padding: 10px 14px; background: #dbeafe;
+      border-radius: 6px; border: 1px solid #93c5fd; color: #1e40af;
     }
-    .manifest-firmas {
-      display: flex; justify-content: space-between;
-      gap: 24px; margin-top: 36px;
-    }
+    .manifest-firmas { display: flex; justify-content: space-between; gap: 24px; margin-top: 36px; }
     .firma-block {
       flex: 1; border-top: 1px solid #999;
-      padding-top: 6px; font-size: 10px;
-      color: #6b7280; text-align: center;
+      padding-top: 6px; font-size: 10px; color: #6b7280; text-align: center;
     }
 
     /* ── Tickets ── */
     ${this._ticketCss()}
 
     /* ── Print ── */
-    @media print {
-      body { padding: 0; }
-      @page { margin: 12mm; }
-    }
+    @media print { body { padding: 0; } @page { margin: 12mm; } }
   </style>
 </head>
 <body>
 
-<!-- ════════ MANIFIESTO ════════ -->
+<!-- ════ MANIFIESTO ════ -->
 <div class="manifest" style="page-break-after:always">
   <div class="manifest-header">
     <h1>${this.nombreTienda}</h1>
     <h2>📋 Manifiesto de Ruta</h2>
     <p>${fechaStr} &nbsp;·&nbsp; ${pedidos.length} pedido(s)</p>
+    <div class="rep-badge">🚴 ${repartidorNombre}</div>
   </div>
 
   <table>
@@ -680,10 +729,9 @@ export class PedidosOnlineComponent implements OnInit {
         <th style="width:32px;text-align:center">#</th>
         <th>Pedido</th>
         <th>Cliente / Teléfono</th>
-        <th>Dirección / Entrega</th>
+        <th>Dirección</th>
         <th style="text-align:right">Total</th>
         <th>Método pago</th>
-        <th>Repartidor</th>
         <th>Firma de entregado</th>
       </tr>
     </thead>
@@ -694,12 +742,12 @@ export class PedidosOnlineComponent implements OnInit {
 
   <div class="manifest-firmas">
     <div class="firma-block">Preparado por: _________________________</div>
-    <div class="firma-block">Repartidor firma de salida: _________________________</div>
+    <div class="firma-block">${repartidorNombre} — firma de salida: _________________________</div>
     <div class="firma-block">Supervisado por: _________________________</div>
   </div>
 </div>
 
-<!-- ════════ TICKETS ════════ -->
+<!-- ════ TICKETS ════ -->
 ${tickets}
 
 <script>window.onload = () => window.print();<\/script>

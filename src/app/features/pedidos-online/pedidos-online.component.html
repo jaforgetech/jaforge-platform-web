@@ -349,20 +349,31 @@
     <p *ngIf="filtroEstado !== 'todos'">No hay pedidos con estado "<strong>{{ estadoMeta(filtroEstado).label }}</strong>".</p>
   </div>
 
+  <!-- Aviso: todos los pedidos listos son de retiro en tienda -->
+  <div class="empty-state"
+       *ngIf="filtroEstado === 'listo' && !loading && pedidos.length > 0 && pedidosParaRuta.length === 0">
+    <mat-icon>store</mat-icon>
+    <p>Todos los pedidos listos son de <strong>retiro en tienda</strong>.<br>
+       No hay pedidos a domicilio para asignar ruta.</p>
+  </div>
+
   <!-- ══ Vista especial: Listo para ruta ══ -->
-  <ng-container *ngIf="filtroEstado === 'listo' && !loading && pedidos.length > 0">
+  <ng-container *ngIf="filtroEstado === 'listo' && !loading && pedidosParaRuta.length > 0">
 
     <!-- Toolbar -->
     <div class="ruta-toolbar">
       <div class="ruta-toolbar-left">
         <span class="ruta-info">
           <mat-icon>local_shipping</mat-icon>
-          <strong>{{ pedidos.length }}</strong> pedido(s) listos para despachar
+          <strong>{{ pedidosParaRuta.length }}</strong> pedido(s) a domicilio listos para despachar
+          <span class="ruta-info-skip" *ngIf="pedidos.length > pedidosParaRuta.length">
+            · {{ pedidos.length - pedidosParaRuta.length }} retiro(s) en tienda no incluidos
+          </span>
         </span>
       </div>
       <button mat-raised-button class="ruta-print-btn" type="button"
-              (click)="imprimirManifiestoRuta()">
-        <mat-icon>print</mat-icon> Imprimir manifiesto + tickets
+              (click)="asignarRutas()">
+        <mat-icon>route</mat-icon> Asignar rutas
       </button>
     </div>
 
@@ -373,7 +384,7 @@
           <tr>
             <th>Pedido</th>
             <th>Cliente</th>
-            <th>Dirección / Entrega</th>
+            <th>Dirección</th>
             <th class="text-right">Total</th>
             <th>Método pago</th>
             <th>Repartidor</th>
@@ -381,7 +392,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let p of pedidos">
+          <tr *ngFor="let p of pedidosParaRuta">
 
             <!-- Número + fecha -->
             <td>
