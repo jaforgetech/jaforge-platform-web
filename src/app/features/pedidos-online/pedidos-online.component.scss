@@ -482,6 +482,60 @@
   justify-content: flex-end;
 }
 
+// ── Repartidor (en modal y tarjeta) ──────────────────────────────────────────
+.repartidor-select-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.repartidor-actual {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .875rem;
+  color: var(--color-text);
+  background: #eff6ff;
+  border-radius: 6px;
+  padding: 6px 12px;
+  mat-icon { font-size: 17px; width: 17px; height: 17px; color: #2563eb; }
+
+  &--ninguno {
+    background: var(--color-surface-2);
+    color: var(--color-text-2);
+    mat-icon { color: var(--color-text-2); }
+  }
+}
+
+.rep-select {
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font-size: .875rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  min-width: 200px;
+
+  &:focus { outline: none; border-color: var(--color-primary); }
+  &:disabled { opacity: .6; cursor: not-allowed; }
+}
+
+// Badge repartidor en tarjeta
+.pedido-repartidor {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .78rem;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-radius: 4px;
+  padding: 3px 8px;
+  width: fit-content;
+  mat-icon { font-size: 14px; width: 14px; height: 14px; }
+}
+
 // ── Fondo de cambio (en modal cobro) ─────────────────────────────────────────
 .fondo-cambio-wrap {
   background: #fffbeb;

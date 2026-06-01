@@ -54,7 +54,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
     { label: 'Compras',         icon: 'shopping_cart',   route: '/ordenes-compra', roles: ['owner','admin','supervisor'], dividerAfter: true },
     { label: 'Reportes',        icon: 'bar_chart',       route: '/reportes', roles: ['owner','admin'] },
     { label: 'Carga Masiva',    icon: 'upload_file',     route: '/carga-masiva', roles: ['owner','admin'] },
-    { label: 'Pedidos Online',  icon: 'storefront',      route: '/pedidos-online', roles: ['owner','admin'], dividerAfter: true },
+    { label: 'Pedidos Online',  icon: 'storefront',      route: '/pedidos-online', roles: ['owner','admin'] },
+    { label: 'Repartidores',   icon: 'delivery_dining', route: '/repartidores',   roles: ['owner','admin'], dividerAfter: true },
     { label: 'Configuración',   icon: 'settings',        route: '/configuracion', roles: ['owner','admin'] },
   ];
 

@@ -10,6 +10,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { environment } from '../../../environments/environment';
+import { RepartidorDto } from '../repartidores/repartidores.component';
 
 // ── Interfaces ──────────────────────────────────────────────────────────────
 
@@ -25,6 +26,8 @@ interface PedidoDto {
   detalles: DetallePedido[];
   estadoPago?: string | null;
   pagoProveedor?: string | null;
+  repartidorId?: number | null;
+  repartidorNombre?: string | null;
 }
 interface PagedPedidos { total: number; pagina: number; porPagina: number; items: PedidoDto[]; }
 
@@ -105,6 +108,10 @@ export class PedidosOnlineComponent implements OnInit {
   // Nombre de la tienda (para el ticket de impresión)
   nombreTienda = '';
 
+  // Lista de repartidores activos (para asignación)
+  repartidores: RepartidorDto[] = [];
+  asignandoRepartidor = false;
+
   // Vista activa
   vistaActiva: VistaActiva = 'pedidos';
 
@@ -149,7 +156,50 @@ export class PedidosOnlineComponent implements OnInit {
   get totalPaginas(): number { return Math.ceil(this.total / this.porPagina); }
 
   async ngOnInit() {
-    await Promise.all([this.cargar(), this.cargarNombreTienda()]);
+    await Promise.all([this.cargar(), this.cargarNombreTienda(), this.cargarRepartidores()]);
+  }
+
+  // ── Repartidores ─────────────────────────────────────────────────────────
+  async cargarRepartidores() {
+    try {
+      const res = await firstValueFrom(
+        this.http.get<RepartidorDto[]>(`${this.API}/repartidores`)
+      );
+      this.repartidores = res.filter(r => r.activo);
+    } catch { /* si no hay repartidores configurados, ignorar */ }
+  }
+
+  async asignarRepartidor(pedidoId: number, repartidorId: number | null) {
+    this.asignandoRepartidor = true;
+    try {
+      await firstValueFrom(
+        this.http.patch(`${this.API}/tienda/admin/pedidos/${pedidoId}/asignar-repartidor`,
+          { repartidorId })
+      );
+      const rep = this.repartidores.find(r => r.id === repartidorId);
+      const actualizarPedido = (p: PedidoDto) =>
+        p.id === pedidoId
+          ? { ...p, repartidorId, repartidorNombre: rep?.nombre ?? null }
+          : p;
+
+      this.pedidos = this.pedidos.map(actualizarPedido);
+      if (this.pedidoSeleccionado?.id === pedidoId) {
+        this.pedidoSeleccionado = {
+          ...this.pedidoSeleccionado,
+          repartidorId,
+          repartidorNombre: rep?.nombre ?? null
+        };
+      }
+      this.success = repartidorId
+        ? `Asignado ${rep?.nombre} a pedido ${this.pedidoSeleccionado?.numero ?? ''}`
+        : 'Repartidor desasignado';
+      setTimeout(() => { this.success = ''; this.cdr.detectChanges(); }, 3000);
+    } catch (e: any) {
+      this.error = e?.error?.message ?? 'Error asignando repartidor';
+    } finally {
+      this.asignandoRepartidor = false;
+      this.cdr.detectChanges();
+    }
   }
 
   // ── Nombre de tienda (para impresión) ────────────────────────────────────

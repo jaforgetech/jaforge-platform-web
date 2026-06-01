@@ -119,6 +119,30 @@
         </table>
       </div>
 
+      <!-- ── Asignar Repartidor ── -->
+      <div class="detalle-seccion" *ngIf="repartidores.length > 0 && pedidoSeleccionado.estado !== 'cancelado' && pedidoSeleccionado.estado !== 'entregado'">
+        <div class="detalle-seccion-titulo">Repartidor asignado</div>
+        <div class="repartidor-select-row">
+          <div class="repartidor-actual" *ngIf="pedidoSeleccionado.repartidorNombre">
+            <mat-icon>delivery_dining</mat-icon>
+            <span><strong>{{ pedidoSeleccionado.repartidorNombre }}</strong></span>
+          </div>
+          <div class="repartidor-actual repartidor-actual--ninguno" *ngIf="!pedidoSeleccionado.repartidorNombre">
+            <mat-icon>person_off</mat-icon>
+            <span>Sin repartidor asignado</span>
+          </div>
+          <select class="rep-select"
+                  [value]="pedidoSeleccionado.repartidorId ?? ''"
+                  (change)="asignarRepartidor(pedidoSeleccionado.id, +$any($event.target).value || null)"
+                  [disabled]="asignandoRepartidor">
+            <option value="">— Sin asignar —</option>
+            <option *ngFor="let r of repartidores" [value]="r.id">
+              {{ r.nombre }}{{ r.pedidosActivos > 0 ? ' (' + r.pedidosActivos + ' activas)' : ' ✓' }}
+            </option>
+          </select>
+        </div>
+      </div>
+
       <!-- ── Registrar Cobro ── -->
       <div class="detalle-seccion cobro-seccion"
            *ngIf="puedeCobrar(pedidoSeleccionado)">
@@ -373,6 +397,12 @@
               [style.background]="ep.bg">
           {{ ep.label }}
         </span>
+      </div>
+
+      <!-- Repartidor asignado -->
+      <div class="pedido-repartidor" *ngIf="p.repartidorNombre">
+        <mat-icon>delivery_dining</mat-icon>
+        <span>{{ p.repartidorNombre }}</span>
       </div>
 
       <div class="pedido-footer">

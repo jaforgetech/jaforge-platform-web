@@ -1,0 +1,149 @@
+<!-- ── Modal ──────────────────────────────────────────────────────────────── -->
+<div class="modal-overlay" *ngIf="modalAbierto" (click)="cerrarModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>
+        <mat-icon>{{ esEdicion ? 'edit' : 'person_add' }}</mat-icon>
+        {{ esEdicion ? 'Editar repartidor' : 'Nuevo repartidor' }}
+      </h3>
+      <button mat-icon-button type="button" (click)="cerrarModal()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <mat-form-field appearance="outline" style="width:100%">
+        <mat-label>Nombre *</mat-label>
+        <input matInput [(ngModel)]="form.nombre" maxlength="100" placeholder="Ej: Carlos Méndez" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" style="width:100%">
+        <mat-label>Teléfono</mat-label>
+        <input matInput [(ngModel)]="form.telefono" maxlength="20" placeholder="Ej: 5555-1234" />
+        <mat-icon matPrefix>phone</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" style="width:100%">
+        <mat-label>Notas</mat-label>
+        <textarea matInput [(ngModel)]="form.notas" rows="2"
+                  placeholder="Zona de cobertura, horario, vehículo…"></textarea>
+      </mat-form-field>
+
+      <!-- Toggle activo (solo al editar) -->
+      <div class="activo-toggle" *ngIf="esEdicion">
+        <span class="activo-label">Estado</span>
+        <button type="button" class="toggle-btn"
+                [class.activo]="form.activo"
+                [class.inactivo]="!form.activo"
+                (click)="form.activo = !form.activo">
+          <mat-icon>{{ form.activo ? 'check_circle' : 'cancel' }}</mat-icon>
+          {{ form.activo ? 'Activo' : 'Inactivo' }}
+        </button>
+      </div>
+
+      <div class="modal-actions">
+        <button mat-stroked-button type="button" (click)="cerrarModal()" [disabled]="guardando">
+          Cancelar
+        </button>
+        <button mat-raised-button color="primary" type="button"
+                (click)="guardar()" [disabled]="guardando || !form.nombre.trim()">
+          <mat-icon>{{ guardando ? 'hourglass_empty' : 'save' }}</mat-icon>
+          {{ guardando ? 'Guardando…' : (esEdicion ? 'Actualizar' : 'Crear') }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Cabecera ────────────────────────────────────────────────────────────── -->
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-icon"><mat-icon>delivery_dining</mat-icon></div>
+    <div>
+      <h1>Repartidores</h1>
+      <div class="page-sub">Gestión del equipo de entregas a domicilio</div>
+    </div>
+  </div>
+  <button mat-raised-button color="primary" type="button" (click)="abrirNuevo()">
+    <mat-icon>person_add</mat-icon> Agregar repartidor
+  </button>
+</div>
+
+<!-- ── Banners ─────────────────────────────────────────────────────────────── -->
+<div class="error-banner" *ngIf="error">
+  <mat-icon>error</mat-icon> {{ error }}
+  <button mat-icon-button type="button" (click)="error=''"><mat-icon>close</mat-icon></button>
+</div>
+<div class="success-banner" *ngIf="success">
+  <mat-icon>check_circle</mat-icon> {{ success }}
+</div>
+
+<!-- ── Cargando ────────────────────────────────────────────────────────────── -->
+<div class="loading-row" *ngIf="loading">
+  <mat-spinner diameter="36"></mat-spinner>
+</div>
+
+<!-- ── Sin datos ───────────────────────────────────────────────────────────── -->
+<div class="empty-state" *ngIf="!loading && repartidores.length === 0">
+  <mat-icon>delivery_dining</mat-icon>
+  <p>Aún no tienes repartidores registrados.</p>
+  <button mat-raised-button color="primary" type="button" (click)="abrirNuevo()">
+    <mat-icon>person_add</mat-icon> Agregar el primero
+  </button>
+</div>
+
+<!-- ── Lista de repartidores ──────────────────────────────────────────────── -->
+<div class="repartidores-grid" *ngIf="!loading && repartidores.length > 0">
+  <div class="rep-card" *ngFor="let r of repartidores"
+       [class.inactivo]="!r.activo">
+
+    <div class="rep-card-top">
+      <div class="rep-avatar">
+        <mat-icon>person</mat-icon>
+      </div>
+      <div class="rep-info">
+        <div class="rep-nombre">{{ r.nombre }}</div>
+        <div class="rep-telefono" *ngIf="r.telefono">
+          <mat-icon>phone</mat-icon> {{ r.telefono }}
+        </div>
+        <div class="rep-notas" *ngIf="r.notas">{{ r.notas }}</div>
+      </div>
+      <div class="rep-badges">
+        <span class="estado-badge" [class.activo]="r.activo" [class.inactivo-badge]="!r.activo">
+          <mat-icon>{{ r.activo ? 'check_circle' : 'cancel' }}</mat-icon>
+          {{ r.activo ? 'Activo' : 'Inactivo' }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Pedidos activos -->
+    <div class="rep-pedidos" *ngIf="r.pedidosActivos > 0">
+      <mat-icon>local_shipping</mat-icon>
+      <span>{{ r.pedidosActivos }} entrega{{ r.pedidosActivos !== 1 ? 's' : '' }} activa{{ r.pedidosActivos !== 1 ? 's' : '' }}</span>
+    </div>
+    <div class="rep-pedidos rep-pedidos--libre" *ngIf="r.pedidosActivos === 0 && r.activo">
+      <mat-icon>check</mat-icon>
+      <span>Disponible</span>
+    </div>
+
+    <!-- Acciones -->
+    <div class="rep-actions">
+      <button mat-stroked-button type="button" (click)="abrirEditar(r)">
+        <mat-icon>edit</mat-icon> Editar
+      </button>
+      <button mat-stroked-button type="button"
+              [class.btn-desactivar]="r.activo"
+              [class.btn-activar]="!r.activo"
+              (click)="toggleActivo(r)">
+        <mat-icon>{{ r.activo ? 'block' : 'check_circle' }}</mat-icon>
+        {{ r.activo ? 'Desactivar' : 'Activar' }}
+      </button>
+      <button mat-icon-button type="button" class="btn-eliminar"
+              title="Eliminar"
+              (click)="eliminar(r)">
+        <mat-icon>delete</mat-icon>
+      </button>
+    </div>
+
+  </div>
+</div>
