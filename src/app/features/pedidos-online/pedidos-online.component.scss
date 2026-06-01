@@ -115,6 +115,17 @@
   mat-icon { font-size: 14px; width: 14px; height: 14px; }
 }
 
+// Botón flotante imprimir (en tarjeta)
+.imprimir-fab {
+  width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  color: var(--color-text-2) !important;
+  opacity: .7;
+  mat-icon { font-size: 16px; width: 16px; height: 16px; }
+  &:hover { opacity: 1; color: var(--color-primary) !important; }
+}
+
 // Botón flotante cobrar
 .cobrar-fab {
   width: 28px !important;
@@ -277,6 +288,13 @@
   gap: 12px;
 
   h3 { margin: 0; font-size: 1.1rem; font-family: monospace; letter-spacing: .04em; }
+}
+
+.modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .modal-title-row {
@@ -464,6 +482,62 @@
   justify-content: flex-end;
 }
 
+// ── Fondo de cambio (en modal cobro) ─────────────────────────────────────────
+.fondo-cambio-wrap {
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 8px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fondo-cambio-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: #92400e;
+  mat-icon { font-size: 16px; width: 16px; height: 16px; }
+}
+
+.fondo-cambio-hint {
+  font-size: .8rem;
+  color: #78350f;
+  line-height: 1.5;
+}
+
+.fondo-cambio-regresa {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .85rem;
+  color: #92400e;
+  background: #fef3c7;
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin-top: 4px;
+  mat-icon { font-size: 16px; width: 16px; height: 16px; }
+  strong { color: #78350f; font-size: .95rem; }
+}
+
+// Chip fondo en tabla caja
+.fondo-chip {
+  display: inline-block;
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+.text-muted { color: var(--color-text-2); }
+
 // ── Caja Online ───────────────────────────────────────────────────────────────
 .caja-filtros {
   display: flex;
@@ -537,6 +611,12 @@
     border-color: #e9d5ff;
     .caja-card-icon { background: #f3e8ff; color: #7c3aed; }
     .caja-card-valor { color: #6d28d9; }
+  }
+  &--fondo {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    .caja-card-icon { background: #fef3c7; color: #92400e; }
+    .caja-card-valor { color: #92400e; }
   }
   &--total {
     background: var(--color-primary-lt, #eff6ff);

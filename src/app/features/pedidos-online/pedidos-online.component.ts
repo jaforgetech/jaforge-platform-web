@@ -17,6 +17,8 @@ interface DetallePedido { nombre: string; precio: number; cantidad: number; subt
 interface PedidoDto {
   id: number; numero: string; estado: string;
   nombreCliente: string; emailCliente: string;
+  telefonoCliente?: string | null;
+  direccionEntrega?: string | null;
   metodoPago: string; tipoEntrega: string;
   total: number; notas?: string | null;
   createdAt: string;
@@ -29,12 +31,13 @@ interface PagedPedidos { total: number; pagina: number; porPagina: number; items
 interface CobroDto {
   id: number; numero: string; nombreCliente: string;
   metodoPago: string; total: number; referenciaPago?: string | null;
-  fechaCobro: string; estado: string;
+  fechaCobro: string; estado: string; fondoCambio?: number | null;
 }
 interface CajaOnlineResumen {
   desde: string; hasta: string;
   totalEfectivo: number; totalTransferencia: number;
   totalTarjeta: number; totalGeneral: number;
+  totalFondoCambio: number;
   cantidad: number; cobros: CobroDto[];
 }
 
@@ -99,6 +102,9 @@ export class PedidosOnlineComponent implements OnInit {
   error = '';
   success = '';
 
+  // Nombre de la tienda (para el ticket de impresión)
+  nombreTienda = '';
+
   // Vista activa
   vistaActiva: VistaActiva = 'pedidos';
 
@@ -118,7 +124,7 @@ export class PedidosOnlineComponent implements OnInit {
   readonly estadosValidos = ESTADOS_VALIDOS;
 
   // ── Modal Registrar Cobro ─────────────────────────────────────────────────
-  cobroModal: { pedido: PedidoDto; referencia: string } | null = null;
+  cobroModal: { pedido: PedidoDto; referencia: string; fondoCambio: number | null } | null = null;
   registrandoCobro = false;
 
   // ── Caja Online ───────────────────────────────────────────────────────────
@@ -142,7 +148,21 @@ export class PedidosOnlineComponent implements OnInit {
 
   get totalPaginas(): number { return Math.ceil(this.total / this.porPagina); }
 
-  async ngOnInit() { await this.cargar(); }
+  async ngOnInit() {
+    await Promise.all([this.cargar(), this.cargarNombreTienda()]);
+  }
+
+  // ── Nombre de tienda (para impresión) ────────────────────────────────────
+  async cargarNombreTienda() {
+    try {
+      const res = await firstValueFrom(
+        this.http.get<{ nombreTienda?: string | null }>(`${this.API}/tienda/admin/config`)
+      );
+      this.nombreTienda = res.nombreTienda ?? 'Mi Tienda Online';
+    } catch {
+      this.nombreTienda = 'Mi Tienda Online';
+    }
+  }
 
   // ── Vista ─────────────────────────────────────────────────────────────────
   async setVista(v: VistaActiva) {
@@ -226,16 +246,20 @@ export class PedidosOnlineComponent implements OnInit {
 
   // ── Registrar Cobro ───────────────────────────────────────────────────────
 
-  /** Determina si un pedido puede cobrar manualmente */
   puedeCobrar(p: PedidoDto): boolean {
     return p.metodoPago !== 'tarjeta'
       && p.estadoPago !== 'aprobado'
       && p.estado !== 'cancelado';
   }
 
+  /** ¿Es un pedido a domicilio en efectivo? → mostrar campo fondo de cambio */
+  esDomicilioEfectivo(p: PedidoDto): boolean {
+    return p.metodoPago === 'efectivo_entrega' && p.tipoEntrega === 'domicilio';
+  }
+
   abrirCobroModal(p: PedidoDto, event?: Event) {
     event?.stopPropagation();
-    this.cobroModal = { pedido: p, referencia: '' };
+    this.cobroModal = { pedido: p, referencia: '', fondoCambio: null };
     this.cdr.detectChanges();
   }
 
@@ -250,15 +274,17 @@ export class PedidosOnlineComponent implements OnInit {
     try {
       const pedidoId = this.cobroModal.pedido.id;
       const ref = this.cobroModal.referencia?.trim() || null;
+      const fondo = this.cobroModal.fondoCambio && this.cobroModal.fondoCambio > 0
+        ? this.cobroModal.fondoCambio
+        : null;
 
       await firstValueFrom(
         this.http.patch<any>(
           `${this.API}/tienda/admin/pedidos/${pedidoId}/registrar-cobro`,
-          { referencia: ref }
+          { referencia: ref, fondoCambio: fondo }
         )
       );
 
-      // Actualizar el pedido local
       const actualizar = (p: PedidoDto) =>
         p.id === pedidoId ? { ...p, estadoPago: 'aprobado' } : p;
       this.pedidos = this.pedidos.map(actualizar);
@@ -270,7 +296,6 @@ export class PedidosOnlineComponent implements OnInit {
       setTimeout(() => { this.success = ''; this.cdr.detectChanges(); }, 4000);
       this.cerrarCobroModal();
 
-      // Refrescar caja si está visible
       if (this.vistaActiva === 'caja') await this.cargarCaja();
     } catch (e: any) {
       this.error = e?.error?.message ?? 'Error registrando cobro';
@@ -300,6 +325,209 @@ export class PedidosOnlineComponent implements OnInit {
     } finally {
       this.loadingCaja = false;
       this.cdr.detectChanges();
+    }
+  }
+
+  // ── Impresión ─────────────────────────────────────────────────────────────
+
+  imprimirPedido(p: PedidoDto) {
+    const filas = p.detalles.map(d => `
+      <tr>
+        <td>${d.nombre}</td>
+        <td class="center">${d.cantidad}</td>
+        <td class="right">Q ${d.precio.toFixed(2)}</td>
+        <td class="right">Q ${d.subtotal.toFixed(2)}</td>
+      </tr>`).join('');
+
+    const metodo = METODO_PAGO_LABEL[p.metodoPago] ?? p.metodoPago;
+    const entrega = TIPO_ENTREGA_LABEL[p.tipoEntrega] ?? p.tipoEntrega;
+    const fecha = new Date(p.createdAt).toLocaleString('es-GT', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+
+    const filaFondo = this.esDomicilioEfectivo(p)
+      ? `<tr class="fondo-row"><td colspan="2">💵 Fondo de cambio sugerido</td><td colspan="2" class="right">—</td></tr>`
+      : '';
+
+    const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Pedido ${p.numero}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      color: #111;
+      padding: 20px;
+      max-width: 380px;
+      margin: 0 auto;
+    }
+    .header { text-align: center; margin-bottom: 14px; }
+    .tienda-nombre { font-size: 18px; font-weight: bold; letter-spacing: .04em; }
+    .tienda-sub { font-size: 11px; color: #555; margin-top: 2px; }
+    .divider { border: none; border-top: 1px dashed #999; margin: 10px 0; }
+    .divider-solid { border: none; border-top: 2px solid #222; margin: 10px 0; }
+    .numero-pedido {
+      text-align: center;
+      font-size: 15px;
+      font-weight: bold;
+      letter-spacing: .06em;
+      margin-bottom: 4px;
+    }
+    .fecha { text-align: center; font-size: 10px; color: #555; margin-bottom: 10px; }
+    .seccion-titulo {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: #555;
+      margin-bottom: 4px;
+    }
+    .info-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; }
+    .info-label { color: #555; }
+    .info-value { font-weight: bold; text-align: right; max-width: 60%; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 6px; }
+    th {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: #555;
+      padding: 4px 2px;
+      border-bottom: 1px solid #999;
+      text-align: left;
+    }
+    th.center, td.center { text-align: center; }
+    th.right, td.right { text-align: right; }
+    td { padding: 5px 2px; border-bottom: 1px dotted #ddd; vertical-align: top; }
+    .total-row td {
+      border-bottom: none;
+      border-top: 2px solid #222;
+      padding-top: 8px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .fondo-row td {
+      border-bottom: none;
+      border-top: 1px dashed #999;
+      padding-top: 6px;
+      font-size: 11px;
+      color: #444;
+    }
+    .metodo-pago {
+      margin-top: 8px;
+      font-size: 11px;
+      background: #f5f5f5;
+      padding: 6px 10px;
+      border-radius: 4px;
+    }
+    .notas {
+      margin-top: 8px;
+      font-size: 11px;
+      font-style: italic;
+      color: #444;
+      border-left: 2px solid #999;
+      padding-left: 8px;
+    }
+    .footer {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 10px;
+      color: #888;
+    }
+    .firma {
+      margin-top: 28px;
+      border-top: 1px solid #999;
+      padding-top: 4px;
+      font-size: 10px;
+      color: #888;
+      text-align: center;
+    }
+    @media print {
+      body { padding: 0; }
+      @page { margin: 8mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="tienda-nombre">${this.nombreTienda}</div>
+    <div class="tienda-sub">Tienda Online</div>
+  </div>
+
+  <hr class="divider-solid">
+  <div class="numero-pedido">${p.numero}</div>
+  <div class="fecha">${fecha}</div>
+  <hr class="divider">
+
+  <!-- Cliente -->
+  <div class="seccion-titulo">Cliente</div>
+  <div class="info-row">
+    <span class="info-label">Nombre</span>
+    <span class="info-value">${p.nombreCliente}</span>
+  </div>
+  ${p.telefonoCliente ? `<div class="info-row"><span class="info-label">Teléfono</span><span class="info-value">${p.telefonoCliente}</span></div>` : ''}
+  ${p.emailCliente ? `<div class="info-row"><span class="info-label">Email</span><span class="info-value">${p.emailCliente}</span></div>` : ''}
+
+  <hr class="divider">
+
+  <!-- Entrega -->
+  <div class="seccion-titulo">Entrega</div>
+  <div class="info-row">
+    <span class="info-label">Tipo</span>
+    <span class="info-value">${entrega}</span>
+  </div>
+  ${p.direccionEntrega ? `<div class="info-row"><span class="info-label">Dirección</span><span class="info-value">${p.direccionEntrega}</span></div>` : ''}
+
+  <hr class="divider">
+
+  <!-- Productos -->
+  <div class="seccion-titulo">Productos</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Producto</th>
+        <th class="center">Cant.</th>
+        <th class="right">Precio</th>
+        <th class="right">Subtotal</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${filas}
+    </tbody>
+    <tfoot>
+      <tr class="total-row">
+        <td colspan="3" style="text-align:right">TOTAL A COBRAR</td>
+        <td class="right">Q ${p.total.toFixed(2)}</td>
+      </tr>
+      ${filaFondo}
+    </tfoot>
+  </table>
+
+  <!-- Método de pago -->
+  <div class="metodo-pago">
+    💳 Pago: <strong>${metodo}</strong>
+  </div>
+
+  ${p.notas ? `<div class="notas">Notas: ${p.notas}</div>` : ''}
+
+  <hr class="divider" style="margin-top:16px">
+
+  <div class="firma">Firma / Sello de recibido: ___________________</div>
+
+  <div class="footer">
+    Generado por VendeApp · ${fecha}
+  </div>
+
+  <script>window.onload = () => { window.print(); }</script>
+</body>
+</html>`;
+
+    const w = window.open('', '_blank', 'width=500,height=700');
+    if (w) {
+      w.document.write(html);
+      w.document.close();
     }
   }
 

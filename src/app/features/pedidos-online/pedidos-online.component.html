@@ -13,7 +13,6 @@
           <mat-icon>{{ estadoMeta(pedidoSeleccionado.estado).icon }}</mat-icon>
           {{ estadoMeta(pedidoSeleccionado.estado).label }}
         </span>
-        <!-- Badge cobro -->
         <span class="cobro-badge cobro-badge--pagado"
               *ngIf="pedidoSeleccionado.estadoPago === 'aprobado'">
           <mat-icon>check_circle</mat-icon> Cobrado
@@ -23,9 +22,16 @@
           <mat-icon>pending</mat-icon> Sin cobrar
         </span>
       </div>
-      <button mat-icon-button type="button" (click)="cerrarDetalle()">
-        <mat-icon>close</mat-icon>
-      </button>
+      <div class="modal-header-actions">
+        <button mat-icon-button type="button"
+                title="Imprimir ticket"
+                (click)="imprimirPedido(pedidoSeleccionado)">
+          <mat-icon>print</mat-icon>
+        </button>
+        <button mat-icon-button type="button" (click)="cerrarDetalle()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
     </div>
 
     <div class="modal-body">
@@ -41,6 +47,14 @@
           <div class="detalle-item">
             <mat-icon>email</mat-icon>
             <span>{{ pedidoSeleccionado.emailCliente }}</span>
+          </div>
+          <div class="detalle-item" *ngIf="pedidoSeleccionado.telefonoCliente">
+            <mat-icon>phone</mat-icon>
+            <span>{{ pedidoSeleccionado.telefonoCliente }}</span>
+          </div>
+          <div class="detalle-item" *ngIf="pedidoSeleccionado.direccionEntrega">
+            <mat-icon>location_on</mat-icon>
+            <span>{{ pedidoSeleccionado.direccionEntrega }}</span>
           </div>
         </div>
       </div>
@@ -98,7 +112,7 @@
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="3" class="text-right total-label">Total</td>
+              <td colspan="3" class="text-right total-label">Total a cobrar</td>
               <td class="text-right total-valor">{{ formatMoneda(pedidoSeleccionado.total) }}</td>
             </tr>
           </tfoot>
@@ -176,6 +190,7 @@
     </div>
 
     <div class="modal-body">
+      <!-- Resumen del pedido -->
       <div class="cobro-resumen">
         <div class="cobro-resumen-row">
           <span class="cobro-resumen-label">Pedido</span>
@@ -190,19 +205,45 @@
           <span>{{ metodoPago(cobroModal.pedido.metodoPago) }}</span>
         </div>
         <div class="cobro-resumen-row cobro-resumen-total">
-          <span class="cobro-resumen-label">Total</span>
+          <span class="cobro-resumen-label">Total a cobrar</span>
           <strong>{{ formatMoneda(cobroModal.pedido.total) }}</strong>
         </div>
       </div>
 
-      <!-- Referencia opcional (útil para transferencias) -->
+      <!-- Referencia (para transferencias) -->
       <mat-form-field appearance="outline" style="width:100%">
         <mat-label>Referencia de pago (opcional)</mat-label>
         <input matInput [(ngModel)]="cobroModal.referencia"
-               placeholder="Ej: No. de transferencia, recibo, etc."
+               placeholder="Ej: No. transferencia, recibo, etc."
                maxlength="100" />
         <mat-hint>Para transferencias: número de comprobante</mat-hint>
       </mat-form-field>
+
+      <!-- Fondo de cambio (solo para domicilio en efectivo) -->
+      <div class="fondo-cambio-wrap"
+           *ngIf="esDomicilioEfectivo(cobroModal.pedido)">
+        <div class="fondo-cambio-titulo">
+          <mat-icon>swap_horiz</mat-icon>
+          Fondo de cambio enviado
+        </div>
+        <div class="fondo-cambio-hint">
+          ¿Cuánto efectivo (cambio) enviaste con el pedido?
+          El repartidor debe regresar ese mismo monto más Q {{ cobroModal.pedido.total.toFixed(2) }}.
+        </div>
+        <mat-form-field appearance="outline" style="width:100%; margin-top:8px">
+          <mat-label>Fondo de cambio (Q)</mat-label>
+          <input matInput type="number" min="0" step="0.01"
+                 [(ngModel)]="cobroModal.fondoCambio"
+                 placeholder="Ej: 100.00" />
+          <span matPrefix>Q&nbsp;</span>
+          <mat-hint>Opcional — para control de efectivo</mat-hint>
+        </mat-form-field>
+        <div class="fondo-cambio-regresa" *ngIf="cobroModal.fondoCambio && cobroModal.fondoCambio > 0">
+          <mat-icon>arrow_back</mat-icon>
+          El repartidor debe regresar:
+          <strong>Q {{ (cobroModal.fondoCambio + cobroModal.pedido.total).toFixed(2) }}</strong>
+        </div>
+      </div>
 
       <div class="cobro-modal-actions">
         <button mat-stroked-button type="button" (click)="cerrarCobroModal()"
@@ -274,12 +315,10 @@
     </button>
   </div>
 
-  <!-- Cargando -->
   <div class="loading-row" *ngIf="loading">
     <mat-spinner diameter="36"></mat-spinner>
   </div>
 
-  <!-- Sin pedidos -->
   <div class="empty-state" *ngIf="!loading && pedidos.length === 0">
     <mat-icon>inbox</mat-icon>
     <p *ngIf="filtroEstado === 'todos'">Aún no hay pedidos online. Comparte tu tienda para empezar a recibir pedidos.</p>
@@ -299,13 +338,18 @@
             <mat-icon>{{ estadoMeta(p.estado).icon }}</mat-icon>
             {{ estadoMeta(p.estado).label }}
           </span>
-          <!-- Botón cobrar en tarjeta si no cobrado -->
           <button *ngIf="puedeCobrar(p)"
                   mat-mini-fab class="cobrar-fab"
-                  matTooltip="Registrar cobro"
+                  title="Registrar cobro"
                   type="button"
                   (click)="abrirCobroModal(p, $event)">
             <mat-icon>payments</mat-icon>
+          </button>
+          <button mat-icon-button class="imprimir-fab"
+                  title="Imprimir ticket"
+                  type="button"
+                  (click)="imprimirPedido(p); $event.stopPropagation()">
+            <mat-icon>print</mat-icon>
           </button>
         </div>
       </div>
@@ -389,30 +433,24 @@
     </button>
   </div>
 
-  <!-- Cargando caja -->
   <div class="loading-row" *ngIf="loadingCaja">
     <mat-spinner diameter="36"></mat-spinner>
   </div>
 
-  <!-- Contenido caja -->
   <ng-container *ngIf="!loadingCaja && cajaResumen">
 
     <!-- Tarjetas resumen -->
     <div class="caja-cards">
       <div class="caja-card caja-card--efectivo">
-        <div class="caja-card-icon">
-          <mat-icon>payments</mat-icon>
-        </div>
+        <div class="caja-card-icon"><mat-icon>payments</mat-icon></div>
         <div class="caja-card-info">
-          <div class="caja-card-label">Efectivo</div>
+          <div class="caja-card-label">Efectivo cobrado</div>
           <div class="caja-card-valor">{{ formatMoneda(cajaResumen.totalEfectivo) }}</div>
         </div>
       </div>
 
       <div class="caja-card caja-card--transferencia">
-        <div class="caja-card-icon">
-          <mat-icon>account_balance</mat-icon>
-        </div>
+        <div class="caja-card-icon"><mat-icon>account_balance</mat-icon></div>
         <div class="caja-card-info">
           <div class="caja-card-label">Transferencia</div>
           <div class="caja-card-valor">{{ formatMoneda(cajaResumen.totalTransferencia) }}</div>
@@ -420,19 +458,24 @@
       </div>
 
       <div class="caja-card caja-card--tarjeta">
-        <div class="caja-card-icon">
-          <mat-icon>credit_card</mat-icon>
-        </div>
+        <div class="caja-card-icon"><mat-icon>credit_card</mat-icon></div>
         <div class="caja-card-info">
           <div class="caja-card-label">Tarjeta (PayU)</div>
           <div class="caja-card-valor">{{ formatMoneda(cajaResumen.totalTarjeta) }}</div>
         </div>
       </div>
 
-      <div class="caja-card caja-card--total">
-        <div class="caja-card-icon">
-          <mat-icon>account_balance_wallet</mat-icon>
+      <div class="caja-card caja-card--fondo"
+           *ngIf="cajaResumen.totalFondoCambio > 0">
+        <div class="caja-card-icon"><mat-icon>swap_horiz</mat-icon></div>
+        <div class="caja-card-info">
+          <div class="caja-card-label">Fondo de cambio entregado</div>
+          <div class="caja-card-valor">{{ formatMoneda(cajaResumen.totalFondoCambio) }}</div>
         </div>
+      </div>
+
+      <div class="caja-card caja-card--total">
+        <div class="caja-card-icon"><mat-icon>account_balance_wallet</mat-icon></div>
         <div class="caja-card-info">
           <div class="caja-card-label">Total cobrado · {{ cajaResumen.cantidad }} pedidos</div>
           <div class="caja-card-valor">{{ formatMoneda(cajaResumen.totalGeneral) }}</div>
@@ -455,6 +498,7 @@
             <th>Cliente</th>
             <th>Método</th>
             <th class="text-right">Total</th>
+            <th class="text-right">Fondo cambio</th>
             <th>Referencia</th>
             <th>Fecha cobro</th>
             <th>Estado</th>
@@ -462,9 +506,7 @@
         </thead>
         <tbody>
           <tr *ngFor="let c of cajaResumen.cobros">
-            <td>
-              <span class="cobro-numero">{{ c.numero }}</span>
-            </td>
+            <td><span class="cobro-numero">{{ c.numero }}</span></td>
             <td>{{ c.nombreCliente }}</td>
             <td>
               <span class="metodo-chip">
@@ -473,6 +515,12 @@
               </span>
             </td>
             <td class="text-right cobro-total">{{ formatMoneda(c.total) }}</td>
+            <td class="text-right">
+              <span *ngIf="c.fondoCambio && c.fondoCambio > 0" class="fondo-chip">
+                {{ formatMoneda(c.fondoCambio) }}
+              </span>
+              <span *ngIf="!c.fondoCambio || c.fondoCambio === 0" class="text-muted">—</span>
+            </td>
             <td class="cobro-ref">{{ c.referenciaPago || '—' }}</td>
             <td class="cobro-fecha">{{ formatFecha(c.fechaCobro) }}</td>
             <td>
@@ -490,7 +538,6 @@
 
   </ng-container>
 
-  <!-- Sin datos aún -->
   <div class="empty-state" *ngIf="!loadingCaja && !cajaResumen">
     <mat-icon>account_balance_wallet</mat-icon>
     <p>Selecciona un período y presiona Buscar.</p>
