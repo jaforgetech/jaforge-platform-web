@@ -219,16 +219,16 @@
         <mat-hint>Para transferencias: número de comprobante</mat-hint>
       </mat-form-field>
 
-      <!-- Fondo de cambio (solo para domicilio en efectivo) -->
+      <!-- Fondo de cambio (para cualquier pedido en efectivo) -->
       <div class="fondo-cambio-wrap"
-           *ngIf="esDomicilioEfectivo(cobroModal.pedido)">
+           *ngIf="cobroModal.pedido.metodoPago === 'efectivo_entrega'">
         <div class="fondo-cambio-titulo">
           <mat-icon>swap_horiz</mat-icon>
           Fondo de cambio enviado
         </div>
         <div class="fondo-cambio-hint">
-          ¿Cuánto efectivo (cambio) enviaste con el pedido?
-          El repartidor debe regresar ese mismo monto más Q {{ cobroModal.pedido.total.toFixed(2) }}.
+          ¿Cuánto efectivo de cambio asignaste para este cobro? (opcional)
+          Útil si enviaste a alguien a cobrar y necesitas saber cuánto debe regresar.
         </div>
         <mat-form-field appearance="outline" style="width:100%; margin-top:8px">
           <mat-label>Fondo de cambio (Q)</mat-label>
