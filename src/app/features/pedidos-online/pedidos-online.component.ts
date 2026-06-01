@@ -46,18 +46,22 @@ interface CajaOnlineResumen {
 
 // ── Constantes ──────────────────────────────────────────────────────────────
 
-type EstadoFiltro = 'todos' | 'pendiente' | 'confirmado' | 'en_preparacion' | 'listo' | 'entregado' | 'cancelado';
+type EstadoFiltro =
+  | 'todos' | 'pendiente' | 'confirmado'
+  | 'en_preparacion' | 'listo' | 'en_ruta'
+  | 'entregado' | 'cancelado' | 'devolucion';
+
 type VistaActiva = 'pedidos' | 'caja';
 
-const ESTADOS_VALIDOS = ['pendiente','confirmado','en_preparacion','listo','entregado','cancelado'];
-
 const ESTADO_META: Record<string, { label: string; color: string; icon: string }> = {
-  pendiente:       { label: 'Pendiente',       color: '#d97706', icon: 'schedule' },
-  confirmado:      { label: 'Confirmado',      color: '#2563eb', icon: 'check_circle' },
-  en_preparacion:  { label: 'En preparación',  color: '#7c3aed', icon: 'inventory_2' },
-  listo:           { label: 'Listo',           color: '#059669', icon: 'done_all' },
-  entregado:       { label: 'Entregado',       color: '#16a34a', icon: 'local_shipping' },
-  cancelado:       { label: 'Cancelado',       color: '#dc2626', icon: 'cancel' },
+  pendiente:       { label: 'Pendiente',        color: '#d97706', icon: 'schedule' },
+  confirmado:      { label: 'Confirmado',       color: '#2563eb', icon: 'check_circle' }, // legacy
+  en_preparacion:  { label: 'En preparación',   color: '#7c3aed', icon: 'inventory_2' },
+  listo:           { label: 'Listo para ruta',  color: '#0891b2', icon: 'local_shipping' },
+  en_ruta:         { label: 'En ruta',          color: '#2563eb', icon: 'delivery_dining' },
+  entregado:       { label: 'Entregado',        color: '#16a34a', icon: 'check_circle' },
+  cancelado:       { label: 'Cancelado',        color: '#dc2626', icon: 'cancel' },
+  devolucion:      { label: 'Devolución',       color: '#9333ea', icon: 'assignment_return' },
 };
 
 const METODO_PAGO_LABEL: Record<string, string> = {
@@ -128,7 +132,6 @@ export class PedidosOnlineComponent implements OnInit {
   guardandoEstado = false;
 
   readonly estadosMeta = ESTADO_META;
-  readonly estadosValidos = ESTADOS_VALIDOS;
 
   // ── Modal Registrar Cobro ─────────────────────────────────────────────────
   cobroModal: { pedido: PedidoDto; referencia: string; fondoCambio: number | null } | null = null;
@@ -143,13 +146,14 @@ export class PedidosOnlineComponent implements OnInit {
   // ── Tabs ──────────────────────────────────────────────────────────────────
   get tabs(): { key: EstadoFiltro; label: string; icon: string }[] {
     return [
-      { key: 'todos',          label: 'Todos',          icon: 'list' },
-      { key: 'pendiente',      label: 'Pendientes',     icon: 'schedule' },
-      { key: 'confirmado',     label: 'Confirmados',    icon: 'check_circle' },
-      { key: 'en_preparacion', label: 'En preparación', icon: 'inventory_2' },
-      { key: 'listo',          label: 'Listos',         icon: 'done_all' },
-      { key: 'entregado',      label: 'Entregados',     icon: 'local_shipping' },
-      { key: 'cancelado',      label: 'Cancelados',     icon: 'cancel' },
+      { key: 'todos',          label: 'Todos',           icon: 'list' },
+      { key: 'pendiente',      label: 'Pendientes',      icon: 'schedule' },
+      { key: 'en_preparacion', label: 'En preparación',  icon: 'inventory_2' },
+      { key: 'listo',          label: 'Listo para ruta', icon: 'local_shipping' },
+      { key: 'en_ruta',        label: 'En ruta',         icon: 'delivery_dining' },
+      { key: 'entregado',      label: 'Entregados',      icon: 'check_circle' },
+      { key: 'cancelado',      label: 'Cancelados',      icon: 'cancel' },
+      { key: 'devolucion',     label: 'Devoluciones',    icon: 'assignment_return' },
     ];
   }
 
@@ -191,7 +195,7 @@ export class PedidosOnlineComponent implements OnInit {
         };
       }
       this.success = repartidorId
-        ? `Asignado ${rep?.nombre} a pedido ${this.pedidoSeleccionado?.numero ?? ''}`
+        ? `Asignado ${rep?.nombre} al pedido`
         : 'Repartidor desasignado';
       setTimeout(() => { this.success = ''; this.cdr.detectChanges(); }, 3000);
     } catch (e: any) {
@@ -294,6 +298,33 @@ export class PedidosOnlineComponent implements OnInit {
     }
   }
 
+  // ── Despachar pedido (listo → en_ruta + imprimir ticket) ─────────────────
+  async despacharPedido(p: PedidoDto) {
+    this.guardandoEstado = true;
+    try {
+      const res = await firstValueFrom(
+        this.http.patch<{ id: number; numero: string; estado: string }>(
+          `${this.API}/tienda/admin/pedidos/${p.id}/estado`,
+          { estado: 'en_ruta' }
+        )
+      );
+      this.pedidos = this.pedidos.map(x =>
+        x.id === p.id ? { ...x, estado: 'en_ruta' } : x
+      );
+      this.success = `Pedido ${res.numero} despachado — imprimiendo ticket…`;
+      setTimeout(() => { this.success = ''; this.cdr.detectChanges(); }, 3000);
+      // Imprimir ticket individual
+      this.imprimirPedido({ ...p, estado: 'en_ruta' });
+      // Refrescar lista (el pedido ya no estará en "listo")
+      if (this.filtroEstado === 'listo') await this.cargar();
+    } catch (e: any) {
+      this.error = e?.error?.message ?? 'Error despachando pedido';
+    } finally {
+      this.guardandoEstado = false;
+      this.cdr.detectChanges();
+    }
+  }
+
   // ── Registrar Cobro ───────────────────────────────────────────────────────
 
   puedeCobrar(p: PedidoDto): boolean {
@@ -302,7 +333,6 @@ export class PedidosOnlineComponent implements OnInit {
       && p.estado !== 'cancelado';
   }
 
-  /** ¿Es un pedido a domicilio en efectivo? → mostrar campo fondo de cambio */
   esDomicilioEfectivo(p: PedidoDto): boolean {
     return p.metodoPago === 'efectivo_entrega' && p.tipoEntrega === 'domicilio';
   }
@@ -380,7 +410,76 @@ export class PedidosOnlineComponent implements OnInit {
 
   // ── Impresión ─────────────────────────────────────────────────────────────
 
-  imprimirPedido(p: PedidoDto) {
+  /** CSS compartido para los tickets de impresión */
+  private _ticketCss(): string {
+    return `
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      .ticket {
+        font-family: 'Courier New', monospace;
+        font-size: 12px; color: #111;
+        padding: 20px; max-width: 380px; margin: 0 auto;
+      }
+      .ticket .header { text-align: center; margin-bottom: 14px; }
+      .ticket .tienda-nombre { font-size: 18px; font-weight: bold; letter-spacing: .04em; }
+      .ticket .tienda-sub { font-size: 11px; color: #555; margin-top: 2px; }
+      .ticket .divider { border: none; border-top: 1px dashed #999; margin: 10px 0; }
+      .ticket .divider-solid { border: none; border-top: 2px solid #222; margin: 10px 0; }
+      .ticket .numero-pedido {
+        text-align: center; font-size: 15px; font-weight: bold;
+        letter-spacing: .06em; margin-bottom: 4px;
+      }
+      .ticket .fecha { text-align: center; font-size: 10px; color: #555; margin-bottom: 10px; }
+      .ticket .seccion-titulo {
+        font-size: 10px; text-transform: uppercase;
+        letter-spacing: .08em; color: #555; margin-bottom: 4px;
+      }
+      .ticket .info-row {
+        display: flex; justify-content: space-between;
+        font-size: 11px; margin-bottom: 3px;
+      }
+      .ticket .info-label { color: #555; }
+      .ticket .info-value { font-weight: bold; text-align: right; max-width: 60%; }
+      .ticket table {
+        width: 100%; border-collapse: collapse;
+        font-size: 11px; margin-top: 6px;
+      }
+      .ticket th {
+        font-size: 10px; text-transform: uppercase; letter-spacing: .05em;
+        color: #555; padding: 4px 2px; border-bottom: 1px solid #999;
+        text-align: left; background: none; border-top: none; border-left: none; border-right: none;
+      }
+      .ticket th.center, .ticket td.center { text-align: center; }
+      .ticket th.right, .ticket td.right { text-align: right; }
+      .ticket td {
+        padding: 5px 2px; border-bottom: 1px dotted #ddd; vertical-align: top;
+        border-top: none; border-left: none; border-right: none;
+      }
+      .ticket .total-row td {
+        border-bottom: none; border-top: 2px solid #222;
+        padding-top: 8px; font-weight: bold; font-size: 14px;
+      }
+      .ticket .fondo-row td {
+        border-bottom: none; border-top: 1px dashed #999;
+        padding-top: 6px; font-size: 11px; color: #444;
+      }
+      .ticket .metodo-pago {
+        margin-top: 8px; font-size: 11px; background: #f5f5f5;
+        padding: 6px 10px; border-radius: 4px;
+      }
+      .ticket .notas {
+        margin-top: 8px; font-size: 11px; font-style: italic;
+        color: #444; border-left: 2px solid #999; padding-left: 8px;
+      }
+      .ticket .footer { text-align: center; margin-top: 16px; font-size: 10px; color: #888; }
+      .ticket .firma {
+        margin-top: 28px; border-top: 1px solid #999;
+        padding-top: 4px; font-size: 10px; color: #888; text-align: center;
+      }
+    `;
+  }
+
+  /** Genera el cuerpo HTML de un ticket (sin wrapper completo) */
+  private _ticketBody(p: PedidoDto): string {
     const filas = p.detalles.map(d => `
       <tr>
         <td>${d.nombre}</td>
@@ -395,123 +494,21 @@ export class PedidosOnlineComponent implements OnInit {
       day: '2-digit', month: '2-digit', year: 'numeric',
       hour: '2-digit', minute: '2-digit'
     });
-
     const filaFondo = this.esDomicilioEfectivo(p)
       ? `<tr class="fondo-row"><td colspan="2">💵 Fondo de cambio sugerido</td><td colspan="2" class="right">—</td></tr>`
       : '';
 
-    const html = `<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <title>Pedido ${p.numero}</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Courier New', monospace;
-      font-size: 12px;
-      color: #111;
-      padding: 20px;
-      max-width: 380px;
-      margin: 0 auto;
-    }
-    .header { text-align: center; margin-bottom: 14px; }
-    .tienda-nombre { font-size: 18px; font-weight: bold; letter-spacing: .04em; }
-    .tienda-sub { font-size: 11px; color: #555; margin-top: 2px; }
-    .divider { border: none; border-top: 1px dashed #999; margin: 10px 0; }
-    .divider-solid { border: none; border-top: 2px solid #222; margin: 10px 0; }
-    .numero-pedido {
-      text-align: center;
-      font-size: 15px;
-      font-weight: bold;
-      letter-spacing: .06em;
-      margin-bottom: 4px;
-    }
-    .fecha { text-align: center; font-size: 10px; color: #555; margin-bottom: 10px; }
-    .seccion-titulo {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: .08em;
-      color: #555;
-      margin-bottom: 4px;
-    }
-    .info-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; }
-    .info-label { color: #555; }
-    .info-value { font-weight: bold; text-align: right; max-width: 60%; }
-    table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 6px; }
-    th {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: .05em;
-      color: #555;
-      padding: 4px 2px;
-      border-bottom: 1px solid #999;
-      text-align: left;
-    }
-    th.center, td.center { text-align: center; }
-    th.right, td.right { text-align: right; }
-    td { padding: 5px 2px; border-bottom: 1px dotted #ddd; vertical-align: top; }
-    .total-row td {
-      border-bottom: none;
-      border-top: 2px solid #222;
-      padding-top: 8px;
-      font-weight: bold;
-      font-size: 14px;
-    }
-    .fondo-row td {
-      border-bottom: none;
-      border-top: 1px dashed #999;
-      padding-top: 6px;
-      font-size: 11px;
-      color: #444;
-    }
-    .metodo-pago {
-      margin-top: 8px;
-      font-size: 11px;
-      background: #f5f5f5;
-      padding: 6px 10px;
-      border-radius: 4px;
-    }
-    .notas {
-      margin-top: 8px;
-      font-size: 11px;
-      font-style: italic;
-      color: #444;
-      border-left: 2px solid #999;
-      padding-left: 8px;
-    }
-    .footer {
-      text-align: center;
-      margin-top: 16px;
-      font-size: 10px;
-      color: #888;
-    }
-    .firma {
-      margin-top: 28px;
-      border-top: 1px solid #999;
-      padding-top: 4px;
-      font-size: 10px;
-      color: #888;
-      text-align: center;
-    }
-    @media print {
-      body { padding: 0; }
-      @page { margin: 8mm; }
-    }
-  </style>
-</head>
-<body>
+    return `
+<div class="ticket">
   <div class="header">
     <div class="tienda-nombre">${this.nombreTienda}</div>
     <div class="tienda-sub">Tienda Online</div>
   </div>
-
   <hr class="divider-solid">
   <div class="numero-pedido">${p.numero}</div>
   <div class="fecha">${fecha}</div>
   <hr class="divider">
 
-  <!-- Cliente -->
   <div class="seccion-titulo">Cliente</div>
   <div class="info-row">
     <span class="info-label">Nombre</span>
@@ -519,20 +516,17 @@ export class PedidosOnlineComponent implements OnInit {
   </div>
   ${p.telefonoCliente ? `<div class="info-row"><span class="info-label">Teléfono</span><span class="info-value">${p.telefonoCliente}</span></div>` : ''}
   ${p.emailCliente ? `<div class="info-row"><span class="info-label">Email</span><span class="info-value">${p.emailCliente}</span></div>` : ''}
-
   <hr class="divider">
 
-  <!-- Entrega -->
   <div class="seccion-titulo">Entrega</div>
   <div class="info-row">
     <span class="info-label">Tipo</span>
     <span class="info-value">${entrega}</span>
   </div>
   ${p.direccionEntrega ? `<div class="info-row"><span class="info-label">Dirección</span><span class="info-value">${p.direccionEntrega}</span></div>` : ''}
-
+  ${p.repartidorNombre ? `<div class="info-row"><span class="info-label">Repartidor</span><span class="info-value">${p.repartidorNombre}</span></div>` : ''}
   <hr class="divider">
 
-  <!-- Productos -->
   <div class="seccion-titulo">Productos</div>
   <table>
     <thead>
@@ -543,9 +537,7 @@ export class PedidosOnlineComponent implements OnInit {
         <th class="right">Subtotal</th>
       </tr>
     </thead>
-    <tbody>
-      ${filas}
-    </tbody>
+    <tbody>${filas}</tbody>
     <tfoot>
       <tr class="total-row">
         <td colspan="3" style="text-align:right">TOTAL A COBRAR</td>
@@ -555,30 +547,167 @@ export class PedidosOnlineComponent implements OnInit {
     </tfoot>
   </table>
 
-  <!-- Método de pago -->
-  <div class="metodo-pago">
-    💳 Pago: <strong>${metodo}</strong>
-  </div>
-
+  <div class="metodo-pago">💳 Pago: <strong>${metodo}</strong></div>
   ${p.notas ? `<div class="notas">Notas: ${p.notas}</div>` : ''}
-
   <hr class="divider" style="margin-top:16px">
-
   <div class="firma">Firma / Sello de recibido: ___________________</div>
+  <div class="footer">Generado por VendeApp · ${fecha}</div>
+</div>`;
+  }
 
-  <div class="footer">
-    Generado por VendeApp · ${fecha}
-  </div>
-
-  <script>window.onload = () => { window.print(); }</script>
+  /** Imprime un ticket individual */
+  imprimirPedido(p: PedidoDto) {
+    const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Pedido ${p.numero}</title>
+  <style>
+    ${this._ticketCss()}
+    /* Para impresión individual, el ticket ocupa toda la page */
+    body { padding: 20px; }
+    .ticket { margin: 0 auto; }
+    @media print { body { padding: 0; } @page { margin: 8mm; } }
+  </style>
+</head>
+<body>
+  ${this._ticketBody(p)}
+  <script>window.onload = () => window.print();<\/script>
 </body>
 </html>`;
 
     const w = window.open('', '_blank', 'width=500,height=700');
-    if (w) {
-      w.document.write(html);
-      w.document.close();
+    if (w) { w.document.write(html); w.document.close(); }
+  }
+
+  /** Imprime manifiesto de ruta + tickets individuales de todos los pedidos en la lista */
+  imprimirManifiestoRuta(lista?: PedidoDto[]) {
+    const pedidos = lista ?? this.pedidos;
+    if (!pedidos.length) return;
+
+    const fechaStr = new Date().toLocaleDateString('es-GT', {
+      weekday: 'long', day: '2-digit', month: 'long', year: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+    const totalGeneral = pedidos.reduce((s, p) => s + p.total, 0);
+
+    const filasManifiesto = pedidos.map((p, i) => `
+      <tr>
+        <td style="text-align:center;font-weight:600">${i + 1}</td>
+        <td><strong>${p.numero}</strong></td>
+        <td>
+          ${p.nombreCliente}
+          ${p.telefonoCliente ? `<br><small style="color:#6b7280">${p.telefonoCliente}</small>` : ''}
+        </td>
+        <td>
+          ${p.tipoEntrega === 'domicilio'
+            ? (p.direccionEntrega ?? '—')
+            : '<span style="color:#059669">📍 Retiro en tienda</span>'}
+        </td>
+        <td style="text-align:right;font-weight:bold">Q ${p.total.toFixed(2)}</td>
+        <td>${METODO_PAGO_LABEL[p.metodoPago] ?? p.metodoPago}</td>
+        <td>${p.repartidorNombre ?? '—'}</td>
+        <td style="min-width:130px">___________________________</td>
+      </tr>`).join('');
+
+    const tickets = pedidos
+      .map(p => this._ticketBody(p))
+      .join('<div style="page-break-after:always"></div>');
+
+    const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Manifiesto de Ruta — ${this.nombreTienda}</title>
+  <style>
+    /* ── Base ── */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; font-size: 12px; color: #111; padding: 20px; }
+
+    /* ── Manifiesto ── */
+    .manifest { max-width: 1100px; margin: 0 auto 0; }
+    .manifest-header { text-align: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #111; }
+    .manifest-header h1 { font-size: 22px; font-weight: bold; }
+    .manifest-header h2 { font-size: 15px; color: #374151; margin-top: 6px; }
+    .manifest-header p  { font-size: 11px; color: #6b7280; margin-top: 4px; }
+    .manifest table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .manifest th {
+      background: #f3f4f6; font-weight: 600; text-align: left;
+      padding: 8px 10px; border: 1px solid #e5e7eb;
+      font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: #374151;
     }
+    .manifest td { padding: 7px 10px; border: 1px solid #e5e7eb; vertical-align: top; font-size: 11px; }
+    .manifest tr:nth-child(even) td { background: #f9fafb; }
+    .manifest-total {
+      margin-top: 14px; text-align: right;
+      font-size: 14px; font-weight: bold;
+      padding: 10px 14px; background: #f3f4f6;
+      border-radius: 6px; border: 1px solid #e5e7eb;
+    }
+    .manifest-firmas {
+      display: flex; justify-content: space-between;
+      gap: 24px; margin-top: 36px;
+    }
+    .firma-block {
+      flex: 1; border-top: 1px solid #999;
+      padding-top: 6px; font-size: 10px;
+      color: #6b7280; text-align: center;
+    }
+
+    /* ── Tickets ── */
+    ${this._ticketCss()}
+
+    /* ── Print ── */
+    @media print {
+      body { padding: 0; }
+      @page { margin: 12mm; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════ MANIFIESTO ════════ -->
+<div class="manifest" style="page-break-after:always">
+  <div class="manifest-header">
+    <h1>${this.nombreTienda}</h1>
+    <h2>📋 Manifiesto de Ruta</h2>
+    <p>${fechaStr} &nbsp;·&nbsp; ${pedidos.length} pedido(s)</p>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:32px;text-align:center">#</th>
+        <th>Pedido</th>
+        <th>Cliente / Teléfono</th>
+        <th>Dirección / Entrega</th>
+        <th style="text-align:right">Total</th>
+        <th>Método pago</th>
+        <th>Repartidor</th>
+        <th>Firma de entregado</th>
+      </tr>
+    </thead>
+    <tbody>${filasManifiesto}</tbody>
+  </table>
+
+  <div class="manifest-total">Total de ruta: Q ${totalGeneral.toFixed(2)}</div>
+
+  <div class="manifest-firmas">
+    <div class="firma-block">Preparado por: _________________________</div>
+    <div class="firma-block">Repartidor firma de salida: _________________________</div>
+    <div class="firma-block">Supervisado por: _________________________</div>
+  </div>
+</div>
+
+<!-- ════════ TICKETS ════════ -->
+${tickets}
+
+<script>window.onload = () => window.print();<\/script>
+</body>
+</html>`;
+
+    const w = window.open('', '_blank', 'width=1000,height=800');
+    if (w) { w.document.write(html); w.document.close(); }
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
@@ -595,8 +724,7 @@ export class PedidosOnlineComponent implements OnInit {
 
   formatFecha(iso: string): string {
     if (!iso) return '';
-    const d = new Date(iso);
-    return d.toLocaleDateString('es-GT', {
+    return new Date(iso).toLocaleDateString('es-GT', {
       day: '2-digit', month: '2-digit', year: 'numeric',
       hour: '2-digit', minute: '2-digit'
     });
@@ -617,12 +745,14 @@ export class PedidosOnlineComponent implements OnInit {
 
   siguientesEstados(actual: string): string[] {
     const flujo: Record<string, string[]> = {
-      pendiente:      ['confirmado', 'cancelado'],
-      confirmado:     ['en_preparacion', 'cancelado'],
+      pendiente:      ['en_preparacion', 'cancelado'],
+      confirmado:     ['en_preparacion', 'cancelado'],  // legacy
       en_preparacion: ['listo', 'cancelado'],
-      listo:          ['entregado', 'cancelado'],
+      listo:          ['en_ruta', 'cancelado'],
+      en_ruta:        ['entregado', 'devolucion'],
       entregado:      [],
       cancelado:      [],
+      devolucion:     [],
     };
     return flujo[actual] ?? [];
   }

@@ -349,8 +349,117 @@
     <p *ngIf="filtroEstado !== 'todos'">No hay pedidos con estado "<strong>{{ estadoMeta(filtroEstado).label }}</strong>".</p>
   </div>
 
-  <!-- Tarjetas de pedidos -->
-  <div class="pedidos-grid" *ngIf="!loading && pedidos.length > 0">
+  <!-- ══ Vista especial: Listo para ruta ══ -->
+  <ng-container *ngIf="filtroEstado === 'listo' && !loading && pedidos.length > 0">
+
+    <!-- Toolbar -->
+    <div class="ruta-toolbar">
+      <div class="ruta-toolbar-left">
+        <span class="ruta-info">
+          <mat-icon>local_shipping</mat-icon>
+          <strong>{{ pedidos.length }}</strong> pedido(s) listos para despachar
+        </span>
+      </div>
+      <button mat-raised-button class="ruta-print-btn" type="button"
+              (click)="imprimirManifiestoRuta()">
+        <mat-icon>print</mat-icon> Imprimir manifiesto + tickets
+      </button>
+    </div>
+
+    <!-- Tabla de ruta -->
+    <div class="ruta-tabla-wrap">
+      <table class="ruta-tabla">
+        <thead>
+          <tr>
+            <th>Pedido</th>
+            <th>Cliente</th>
+            <th>Dirección / Entrega</th>
+            <th class="text-right">Total</th>
+            <th>Método pago</th>
+            <th>Repartidor</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of pedidos">
+
+            <!-- Número + fecha -->
+            <td>
+              <div class="pedido-numero-ruta">{{ p.numero }}</div>
+              <div class="ruta-fecha">{{ formatFecha(p.createdAt) }}</div>
+            </td>
+
+            <!-- Cliente -->
+            <td>
+              <div>{{ p.nombreCliente }}</div>
+              <div class="ruta-tel" *ngIf="p.telefonoCliente">
+                <mat-icon>phone</mat-icon>{{ p.telefonoCliente }}
+              </div>
+            </td>
+
+            <!-- Dirección -->
+            <td>
+              <div class="ruta-dir" *ngIf="p.tipoEntrega === 'domicilio'">
+                <mat-icon>location_on</mat-icon>
+                {{ p.direccionEntrega || 'Sin dirección registrada' }}
+              </div>
+              <span class="retiro-chip" *ngIf="p.tipoEntrega !== 'domicilio'">
+                <mat-icon>store</mat-icon> Retiro en tienda
+              </span>
+            </td>
+
+            <!-- Total -->
+            <td class="text-right ruta-total">{{ formatMoneda(p.total) }}</td>
+
+            <!-- Método -->
+            <td>
+              <span class="metodo-chip-sm">
+                <mat-icon>{{ metodoPagoIcono(p.metodoPago) }}</mat-icon>
+                {{ metodoPago(p.metodoPago) }}
+              </span>
+            </td>
+
+            <!-- Repartidor -->
+            <td>
+              <select class="rep-select rep-select--sm"
+                      [value]="p.repartidorId ?? ''"
+                      (change)="asignarRepartidor(p.id, +$any($event.target).value || null)"
+                      [disabled]="asignandoRepartidor">
+                <option value="">— Sin asignar —</option>
+                <option *ngFor="let r of repartidores" [value]="r.id">{{ r.nombre }}</option>
+              </select>
+            </td>
+
+            <!-- Acciones -->
+            <td>
+              <div class="ruta-acciones">
+                <button mat-icon-button type="button" title="Ver detalle"
+                        (click)="abrirDetalle(p)">
+                  <mat-icon>open_in_new</mat-icon>
+                </button>
+                <button mat-icon-button type="button" title="Imprimir ticket"
+                        (click)="imprimirPedido(p)">
+                  <mat-icon>print</mat-icon>
+                </button>
+                <button mat-icon-button type="button"
+                        class="despachar-icon-btn"
+                        title="Despachar — cambia a En ruta e imprime ticket"
+                        (click)="despacharPedido(p)"
+                        [disabled]="guardandoEstado">
+                  <mat-icon>local_shipping</mat-icon>
+                </button>
+              </div>
+            </td>
+
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </ng-container>
+
+  <!-- Tarjetas de pedidos (todos los estados excepto listo) -->
+  <div class="pedidos-grid" *ngIf="!loading && pedidos.length > 0 && filtroEstado !== 'listo'">
     <div class="pedido-card" *ngFor="let p of pedidos" (click)="abrirDetalle(p)">
 
       <div class="pedido-card-top">
